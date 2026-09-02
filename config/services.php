@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'document_lookup' => [
+        'url' => env('DOCUMENT_LOOKUP_URL'),
+        'token' => env('DOCUMENT_LOOKUP_TOKEN'),
+    ],
+
 ];

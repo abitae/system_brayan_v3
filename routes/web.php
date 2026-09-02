@@ -9,3 +9,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/configuration.php';
+require __DIR__.'/package.php';
+require __DIR__.'/caja.php';
+require __DIR__.'/facturacion.php';

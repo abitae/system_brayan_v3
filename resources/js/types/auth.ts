@@ -7,6 +7,10 @@ export type User = {
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;
+    sucursal_id?: number | null;
+    is_active?: boolean;
+    permissions?: string[];
+    roles?: string[];
     [key: string]: unknown;
 };
 
