@@ -981,29 +981,6 @@ export default function EncomiendaRegister({
                     })}
                 </div>
 
-                <div className="grid gap-2 rounded-lg border p-4">
-                    <Label>Sucursal destino</Label>
-                    <Select
-                        value={data.sucursal_dest_id}
-                        onValueChange={handleSucursalDestChange}
-                    >
-                        <SelectTrigger className="max-w-sm">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {rutas.map((ruta) => (
-                                <SelectItem
-                                    key={ruta.sucursal_destino_id}
-                                    value={String(ruta.sucursal_destino_id)}
-                                >
-                                    {ruta.destino?.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.sucursal_dest_id} />
-                </div>
-
                 {step === 1 && (
                     <CustomerSearchCard
                         icon={User}
@@ -1413,6 +1390,31 @@ export default function EncomiendaRegister({
 
                 {step === 5 && (
                     <div className="space-y-4">
+                        <div className="grid gap-2 rounded-lg border p-4">
+                            <Label>Sucursal destino</Label>
+                            <Select
+                                value={data.sucursal_dest_id}
+                                onValueChange={handleSucursalDestChange}
+                            >
+                                <SelectTrigger className="max-w-sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {rutas.map((ruta) => (
+                                        <SelectItem
+                                            key={ruta.sucursal_destino_id}
+                                            value={String(
+                                                ruta.sucursal_destino_id,
+                                            )}
+                                        >
+                                            {ruta.destino?.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <InputError message={errors.sucursal_dest_id} />
+                        </div>
+
                         <div className="flex items-center justify-between rounded-lg border px-4 py-3">
                             <div>
                                 <p className="text-sm font-medium">
