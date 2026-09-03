@@ -5,6 +5,7 @@ namespace App\Http\Requests\Package;
 use App\Models\Configuration\Sucursal;
 use App\Models\Package\Customer;
 use App\Services\CajaService;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,7 @@ use Illuminate\Validation\Rule;
 class StoreEncomiendaRequest extends FormRequest
 {
     /**
-     * @return array<string, array<int, ValidationRule|array<mixed>|string>>
+     * @return array<string, array<int, ValidationRule|Closure|array<mixed>|string>>
      */
     public function rules(): array
     {
@@ -28,7 +29,16 @@ class StoreEncomiendaRequest extends FormRequest
             'isHome' => ['boolean'],
             'isReturn' => ['boolean'],
 
-            'sucursal_dest_id' => ['required', 'integer', Rule::exists(Sucursal::class, 'id')],
+            'sucursal_dest_id' => [
+                'required',
+                'integer',
+                Rule::exists(Sucursal::class, 'id'),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ((int) $value === (int) $this->user()?->sucursal_id) {
+                        $fail('La sucursal destino debe ser diferente a la sucursal origen.');
+                    }
+                },
+            ],
 
             'paquetes' => ['required', 'array', 'min:1'],
             'paquetes.*.cantidad' => ['required', 'numeric', 'min:0.01'],

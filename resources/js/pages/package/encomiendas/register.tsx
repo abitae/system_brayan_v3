@@ -1400,16 +1400,22 @@ export default function EncomiendaRegister({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {rutas.map((ruta) => (
-                                        <SelectItem
-                                            key={ruta.sucursal_destino_id}
-                                            value={String(
-                                                ruta.sucursal_destino_id,
-                                            )}
-                                        >
-                                            {ruta.destino?.name}
-                                        </SelectItem>
-                                    ))}
+                                    {rutas
+                                        .filter(
+                                            (ruta) =>
+                                                ruta.sucursal_destino_id !==
+                                                sucursalOrigen.id,
+                                        )
+                                        .map((ruta) => (
+                                            <SelectItem
+                                                key={ruta.sucursal_destino_id}
+                                                value={String(
+                                                    ruta.sucursal_destino_id,
+                                                )}
+                                            >
+                                                {ruta.destino?.name}
+                                            </SelectItem>
+                                        ))}
                                 </SelectContent>
                             </Select>
                             <InputError message={errors.sucursal_dest_id} />
