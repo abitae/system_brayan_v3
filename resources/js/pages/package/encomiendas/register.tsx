@@ -1,8 +1,10 @@
 import { Head, useForm } from '@inertiajs/react';
 import {
     Check,
+    Eraser,
     Loader2,
     Package,
+    Plus,
     Search,
     Truck,
     User,
@@ -1021,9 +1023,9 @@ export default function EncomiendaRegister({
                                     Detalle de paquetes
                                 </h3>
                             </div>
-                            <div className="grid grid-cols-6 gap-2">
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
+                            <div className="flex items-end gap-2">
+                                <div className="grid w-20 shrink-0 gap-1.5">
+                                    <Label className="text-muted-foreground truncate text-xs">
                                         Cantidad
                                     </Label>
                                     <Input
@@ -1036,15 +1038,15 @@ export default function EncomiendaRegister({
                                         }
                                     />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
+                                <div className="grid w-40 min-w-0 shrink-0 gap-1.5">
+                                    <Label className="text-muted-foreground truncate text-xs">
                                         Unidad
                                     </Label>
                                     <Select
                                         value={draftUnd}
                                         onValueChange={setDraftUnd}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full min-w-0">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1059,8 +1061,8 @@ export default function EncomiendaRegister({
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="col-span-2 grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
+                                <div className="grid min-w-0 flex-1 gap-1.5">
+                                    <Label className="text-muted-foreground truncate text-xs">
                                         Descripción
                                     </Label>
                                     <Input
@@ -1070,8 +1072,8 @@ export default function EncomiendaRegister({
                                         }
                                     />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
+                                <div className="grid w-24 shrink-0 gap-1.5">
+                                    <Label className="text-muted-foreground truncate text-xs">
                                         Peso (KG)
                                     </Label>
                                     <Input
@@ -1084,8 +1086,8 @@ export default function EncomiendaRegister({
                                         }
                                     />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
+                                <div className="grid w-24 shrink-0 gap-1.5">
+                                    <Label className="text-muted-foreground truncate text-xs">
                                         P. Unit. S/
                                     </Label>
                                     <Input
@@ -1104,18 +1106,24 @@ export default function EncomiendaRegister({
                                         }}
                                     />
                                 </div>
-                            </div>
-                            <div className="mt-2 flex justify-end gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={clearPaquetes}
-                                >
-                                    Limpiar
-                                </Button>
-                                <Button type="button" onClick={addPaquete}>
-                                    Agregar paquete
-                                </Button>
+                                <div className="flex shrink-0 gap-1">
+                                    <IconActionButton
+                                        icon={Eraser}
+                                        label="Limpiar"
+                                        variant="outline"
+                                        size="icon"
+                                        className="size-9"
+                                        onClick={clearPaquetes}
+                                    />
+                                    <IconActionButton
+                                        icon={Plus}
+                                        label="Agregar paquete"
+                                        variant="default"
+                                        size="icon"
+                                        className="size-9"
+                                        onClick={addPaquete}
+                                    />
+                                </div>
                             </div>
                         </div>
 
