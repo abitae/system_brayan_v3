@@ -85,8 +85,8 @@ const STEPS = [
     { id: 1, title: 'Remitente' },
     { id: 2, title: 'Destinatario' },
     { id: 3, title: 'Paquetes' },
-    { id: 4, title: 'Facturación' },
-    { id: 5, title: 'Destino' },
+    { id: 4, title: 'Destino' },
+    { id: 5, title: 'Facturación' },
 ] as const;
 
 function detectTipoDoc(documento: string): string {
@@ -739,7 +739,7 @@ export default function EncomiendaRegister({
                     return;
                 }
             }
-            if (step === 4 && !isContraEntrega) {
+            if (step === 5 && !isContraEntrega) {
                 if (!data.customer_fact_id) {
                     if (facturacionSameAsRemitente) {
                         toast.error('Busque y confirme un remitente primero.');
@@ -1184,7 +1184,7 @@ export default function EncomiendaRegister({
                     </div>
                 )}
 
-                {step === 4 && (
+                {step === 5 && (
                     <div className="space-y-4">
                         <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-3">
                             <div className="grid gap-2">
@@ -1350,7 +1350,7 @@ export default function EncomiendaRegister({
                     </div>
                 )}
 
-                {step === 5 && (
+                {step === 4 && (
                     <div className="space-y-4">
                         <div className="grid gap-2 rounded-lg border p-4">
                             <Label>Sucursal destino</Label>
