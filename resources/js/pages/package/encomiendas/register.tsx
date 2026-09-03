@@ -217,85 +217,95 @@ function CustomerSearchCard({
                     </p>
                 </div>
             </div>
-            <div className="grid grid-cols-6 gap-4 p-4">
-                <div className="col-span-2 grid gap-2">
-                    <Label>Tipo</Label>
-                    <Select value={typeCode} onValueChange={onTypeCodeChange}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {tiposDocumento.map((tipo) => (
-                                <SelectItem
-                                    key={tipo.codigo}
-                                    value={tipo.codigo}
-                                >
-                                    {tipo.sigla}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="col-span-2 grid gap-2">
-                    <Label>Número de documento</Label>
-                    <div className="flex gap-2">
-                        <Input
-                            ref={codeInputRef}
-                            value={code}
-                            onChange={(e) => onCodeChange(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    onSearch();
-                                }
-                            }}
-                            placeholder="Ingrese documento"
-                        />
-                        {loading ? (
-                            <IconActionButton
-                                label="Buscando..."
-                                variant="default"
-                                disabled
-                            >
-                                <Loader2 className="size-4 animate-spin" />
-                            </IconActionButton>
-                        ) : (
-                            <IconActionButton
-                                icon={Search}
-                                label="Buscar"
-                                variant="default"
-                                onClick={onSearch}
-                                disabled={!code}
+            <div className="space-y-4 p-4">
+                <div className="grid grid-cols-4 gap-4">
+                    <div className="grid gap-2">
+                        <Label>Tipo</Label>
+                        <Select
+                            value={typeCode}
+                            onValueChange={onTypeCodeChange}
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {tiposDocumento.map((tipo) => (
+                                    <SelectItem
+                                        key={tipo.codigo}
+                                        value={tipo.codigo}
+                                    >
+                                        {tipo.sigla}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Número de documento</Label>
+                        <div className="flex">
+                            <Input
+                                ref={codeInputRef}
+                                value={code}
+                                onChange={(e) => onCodeChange(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        onSearch();
+                                    }
+                                }}
+                                placeholder="Ingrese documento"
+                                className="rounded-r-none"
                             />
-                        )}
+                            {loading ? (
+                                <IconActionButton
+                                    label="Buscando..."
+                                    variant="default"
+                                    disabled
+                                    className="size-9 rounded-l-none"
+                                >
+                                    <Loader2 className="size-4 animate-spin" />
+                                </IconActionButton>
+                            ) : (
+                                <IconActionButton
+                                    icon={Search}
+                                    label="Buscar"
+                                    variant="default"
+                                    onClick={onSearch}
+                                    disabled={!code}
+                                    className="size-9 rounded-l-none"
+                                />
+                            )}
+                        </div>
+                    </div>
+                    <div className="col-span-2 grid gap-2">
+                        <Label>Nombre / Razón social</Label>
+                        <Input
+                            value={name}
+                            onChange={(e) => onNameChange(e.target.value)}
+                            disabled={!!customer}
+                        />
                     </div>
                 </div>
-                <div className="col-span-2 grid gap-2">
-                    <Label>Nombre / Razón social</Label>
-                    <Input
-                        value={name}
-                        onChange={(e) => onNameChange(e.target.value)}
-                        disabled={!!customer}
-                    />
-                </div>
-                <div className="col-span-3 grid gap-2">
-                    <Label>
-                        Dirección
-                        {addressRequired && (
-                            <span className="text-red-600"> *</span>
-                        )}
-                    </Label>
-                    <Input
-                        value={address}
-                        onChange={(e) => onAddressChange(e.target.value)}
-                    />
-                </div>
-                <div className="col-span-3 grid gap-2">
-                    <Label>Teléfono</Label>
-                    <Input
-                        value={phone}
-                        onChange={(e) => onPhoneChange(e.target.value)}
-                    />
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label>
+                            Dirección
+                            {addressRequired && (
+                                <span className="text-red-600"> *</span>
+                            )}
+                        </Label>
+                        <Input
+                            value={address}
+                            onChange={(e) => onAddressChange(e.target.value)}
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Teléfono</Label>
+                        <Input
+                            value={phone}
+                            onChange={(e) => onPhoneChange(e.target.value)}
+                        />
+                    </div>
                 </div>
             </div>
         </div>
