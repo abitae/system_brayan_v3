@@ -19,6 +19,15 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SunatCatalogSeeder::class,
             PermissionSeeder::class,
+            CompanySeeder::class,
+            SucursalSeeder::class,
+            VehiculoSeeder::class,
+            TransportistaSeeder::class,
+            SucursalConfigurationSeeder::class,
+            UserSeeder::class,
+            CustomerSeeder::class,
+            FrontendDemoSeeder::class,
+            DemoEncomiendaSeeder::class,
         ]);
 
         User::factory()->create([

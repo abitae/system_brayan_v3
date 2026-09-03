@@ -29,6 +29,12 @@ class EncomiendaController extends Controller
         $user = $request->user();
         $sucursal = $user->sucursal;
 
+        if (! $sucursal) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Su usuario no tiene una sucursal asignada. Contacte a un administrador.']);
+
+            return to_route('dashboard');
+        }
+
         $caja = $this->cajaService->activeFor($user);
 
         if (! $caja) {
@@ -39,7 +45,7 @@ class EncomiendaController extends Controller
 
         $rutas = SucursalConfiguration::query()
             ->with(['destino', 'vehiculo', 'transportista'])
-            ->where('sucursal_id', $sucursal?->id)
+            ->where('sucursal_id', $sucursal->id)
             ->where('isActive', true)
             ->get();
 
