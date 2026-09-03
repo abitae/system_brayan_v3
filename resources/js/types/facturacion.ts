@@ -163,6 +163,11 @@ export type SunatMotivo = {
     descripcion: string;
 };
 
+export type SunatTipoDocumento = {
+    codigo: string;
+    sigla: string;
+};
+
 export type FacturacionSucursal = {
     id: number;
     name: string;

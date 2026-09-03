@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Package;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Package\StoreEncomiendaRequest;
 use App\Models\Configuration\SucursalConfiguration;
+use App\Models\Facturacion\SunatTipoDocumentoIdentidad;
 use App\Models\Facturacion\SunatUnidadMedida;
 use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
@@ -53,6 +54,7 @@ class EncomiendaController extends Controller
             'sucursalOrigen' => $sucursal,
             'rutas' => $rutas,
             'unidades' => SunatUnidadMedida::query()->orderBy('codigo')->get(),
+            'tiposDocumento' => SunatTipoDocumentoIdentidad::query()->orderBy('codigo')->get(['codigo', 'sigla']),
             'metodosPago' => CajaService::METODOS_PAGO,
         ]);
     }

@@ -53,14 +53,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { create as createEncomienda } from '@/routes/encomiendas';
 import type { Sucursal, SucursalConfiguration } from '@/types/configuration';
-import type { SunatMotivo } from '@/types/facturacion';
+import type { SunatMotivo, SunatTipoDocumento } from '@/types/facturacion';
 import type { Customer } from '@/types/package';
-
-const TIPOS_DOCUMENTO = [
-    { value: '1', label: 'DNI' },
-    { value: '6', label: 'RUC' },
-    { value: '0', label: 'Otro' },
-];
 
 type PaqueteLine = {
     key: string;
@@ -82,6 +76,7 @@ type Props = {
     sucursalOrigen: Sucursal;
     rutas: SucursalConfiguration[];
     unidades: SunatMotivo[];
+    tiposDocumento: SunatTipoDocumento[];
     metodosPago: string[];
 };
 
@@ -165,6 +160,7 @@ type CustomerSearchCardProps = {
     icon: LucideIcon;
     title: string;
     description: string;
+    tiposDocumento: SunatTipoDocumento[];
     typeCode: string;
     onTypeCodeChange: (value: string) => void;
     code: string;
@@ -186,6 +182,7 @@ function CustomerSearchCard({
     icon: Icon,
     title,
     description,
+    tiposDocumento,
     typeCode,
     onTypeCodeChange,
     code,
@@ -273,9 +270,12 @@ function CustomerSearchCard({
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {TIPOS_DOCUMENTO.map((tipo) => (
-                                <SelectItem key={tipo.value} value={tipo.value}>
-                                    {tipo.label}
+                            {tiposDocumento.map((tipo) => (
+                                <SelectItem
+                                    key={tipo.codigo}
+                                    value={tipo.codigo}
+                                >
+                                    {tipo.sigla}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -431,6 +431,7 @@ export default function EncomiendaRegister({
     sucursalOrigen,
     rutas,
     unidades,
+    tiposDocumento,
     metodosPago,
 }: Props) {
     const [step, setStep] = useState(1);
@@ -986,6 +987,7 @@ export default function EncomiendaRegister({
                         icon={User}
                         title="Datos del remitente"
                         description="Busque por documento (DNI/RUC)"
+                        tiposDocumento={tiposDocumento}
                         typeCode={remitenteTypeCode}
                         onTypeCodeChange={setRemitenteTypeCode}
                         code={remitenteCode}
@@ -1012,6 +1014,7 @@ export default function EncomiendaRegister({
                             icon={UserCheck}
                             title="Datos del destinatario"
                             description="Busque por documento (DNI/RUC)"
+                            tiposDocumento={tiposDocumento}
                             typeCode={destinatarioTypeCode}
                             onTypeCodeChange={setDestinatarioTypeCode}
                             code={destinatarioCode}
@@ -1339,6 +1342,7 @@ export default function EncomiendaRegister({
                                         icon={UserCheck}
                                         title="Cliente de facturación"
                                         description="Busque por documento (DNI/RUC)"
+                                        tiposDocumento={tiposDocumento}
                                         typeCode={facturacionTypeCode}
                                         onTypeCodeChange={
                                             setFacturacionTypeCode
