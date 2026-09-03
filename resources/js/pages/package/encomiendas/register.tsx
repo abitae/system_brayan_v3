@@ -1,13 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
 import {
     Check,
-    CheckCircle2,
     Loader2,
     Package,
+    Search,
     Truck,
     User,
     UserCheck,
-    UserPlus,
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -168,13 +167,13 @@ type CustomerSearchCardProps = {
     onSearch: () => void;
     loading: boolean;
     customer: Customer | null;
+    name: string;
+    onNameChange: (value: string) => void;
     address: string;
     onAddressChange: (value: string) => void;
     phone: string;
     onPhoneChange: (value: string) => void;
     addressRequired?: boolean;
-    notFound?: boolean;
-    onCreate?: (customer: Customer) => void;
     autoFocus?: boolean;
 };
 
@@ -190,66 +189,22 @@ function CustomerSearchCard({
     onSearch,
     loading,
     customer,
+    name,
+    onNameChange,
     address,
     onAddressChange,
     phone,
     onPhoneChange,
     addressRequired,
-    notFound,
-    onCreate,
     autoFocus,
 }: CustomerSearchCardProps) {
     const codeInputRef = useRef<HTMLInputElement>(null);
-    const [creating, setCreating] = useState(false);
-    const [creatingSubmit, setCreatingSubmit] = useState(false);
-    const [newName, setNewName] = useState('');
-    const [newPhone, setNewPhone] = useState('');
-    const [newAddress, setNewAddress] = useState('');
-    const [newEmail, setNewEmail] = useState('');
-    const [createErrors, setCreateErrors] = useState<Record<string, string[]>>(
-        {},
-    );
 
     useEffect(() => {
         if (autoFocus) {
             codeInputRef.current?.focus();
         }
     }, [autoFocus]);
-
-    useEffect(() => {
-        setCreating(false);
-        setNewName('');
-        setNewPhone('');
-        setNewAddress('');
-        setNewEmail('');
-        setCreateErrors({});
-    }, [notFound]);
-
-    async function submitCreate() {
-        if (!newName) {
-            setCreateErrors({ name: ['El nombre es obligatorio.'] });
-            return;
-        }
-        setCreatingSubmit(true);
-        try {
-            const result = await createCustomer({
-                type_code: typeCode,
-                code,
-                name: newName,
-                phone: newPhone,
-                address: newAddress,
-                email: newEmail,
-            });
-            if (result.errors) {
-                setCreateErrors(result.errors);
-                return;
-            }
-            onCreate?.(result.customer);
-            setCreating(false);
-        } finally {
-            setCreatingSubmit(false);
-        }
-    }
 
     return (
         <div className="rounded-xl border">
@@ -262,8 +217,8 @@ function CustomerSearchCard({
                     </p>
                 </div>
             </div>
-            <div className="grid grid-cols-4 gap-4 p-4">
-                <div className="grid gap-2">
+            <div className="grid grid-cols-6 gap-4 p-4">
+                <div className="col-span-2 grid gap-2">
                     <Label>Tipo</Label>
                     <Select value={typeCode} onValueChange={onTypeCodeChange}>
                         <SelectTrigger>
@@ -281,7 +236,7 @@ function CustomerSearchCard({
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="col-span-3 grid gap-2">
+                <div className="col-span-2 grid gap-2">
                     <Label>Número de documento</Label>
                     <div className="flex gap-2">
                         <Input
@@ -296,132 +251,52 @@ function CustomerSearchCard({
                             }}
                             placeholder="Ingrese documento"
                         />
-                        <Button
-                            type="button"
-                            onClick={onSearch}
-                            disabled={loading || !code}
-                        >
-                            {loading && (
+                        {loading ? (
+                            <IconActionButton
+                                label="Buscando..."
+                                variant="default"
+                                disabled
+                            >
                                 <Loader2 className="size-4 animate-spin" />
-                            )}
-                            {loading ? 'Buscando...' : 'Buscar'}
-                        </Button>
+                            </IconActionButton>
+                        ) : (
+                            <IconActionButton
+                                icon={Search}
+                                label="Buscar"
+                                variant="default"
+                                onClick={onSearch}
+                                disabled={!code}
+                            />
+                        )}
                     </div>
                 </div>
-                {customer && (
-                    <>
-                        <div className="col-span-4 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="size-4" />
-                            Cliente encontrado
-                        </div>
-                        <div className="col-span-2 grid gap-2">
-                            <Label>Nombre / Razón social</Label>
-                            <Input value={customer.name} disabled />
-                        </div>
-                        <div className="col-span-2 grid gap-2">
-                            <Label>
-                                Dirección
-                                {addressRequired && (
-                                    <span className="text-red-600"> *</span>
-                                )}
-                            </Label>
-                            <Input
-                                value={address}
-                                onChange={(e) =>
-                                    onAddressChange(e.target.value)
-                                }
-                            />
-                        </div>
-                        <div className="col-span-2 grid gap-2">
-                            <Label>Teléfono</Label>
-                            <Input
-                                value={phone}
-                                onChange={(e) => onPhoneChange(e.target.value)}
-                            />
-                        </div>
-                    </>
-                )}
-                {!customer && notFound && !creating && (
-                    <Alert className="col-span-4">
-                        <UserPlus className="size-4" />
-                        <AlertTitle>Cliente no encontrado</AlertTitle>
-                        <AlertDescription className="flex items-center justify-between gap-4">
-                            <span>
-                                No existe un cliente con este documento.
-                            </span>
-                            {onCreate && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setCreating(true)}
-                                >
-                                    Registrar cliente nuevo
-                                </Button>
-                            )}
-                        </AlertDescription>
-                    </Alert>
-                )}
-                {!customer && creating && (
-                    <div className="col-span-4 grid grid-cols-2 gap-4 rounded-lg border border-dashed p-4">
-                        <div className="col-span-2 grid gap-2">
-                            <Label>
-                                Nombre / Razón social
-                                <span className="text-red-600"> *</span>
-                            </Label>
-                            <Input
-                                value={newName}
-                                onChange={(e) => setNewName(e.target.value)}
-                                autoFocus
-                            />
-                            <InputError message={createErrors.name?.[0]} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label>Dirección</Label>
-                            <Input
-                                value={newAddress}
-                                onChange={(e) => setNewAddress(e.target.value)}
-                            />
-                            <InputError message={createErrors.address?.[0]} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label>Teléfono</Label>
-                            <Input
-                                value={newPhone}
-                                onChange={(e) => setNewPhone(e.target.value)}
-                            />
-                            <InputError message={createErrors.phone?.[0]} />
-                        </div>
-                        <div className="col-span-2 grid gap-2">
-                            <Label>Email</Label>
-                            <Input
-                                type="email"
-                                value={newEmail}
-                                onChange={(e) => setNewEmail(e.target.value)}
-                            />
-                            <InputError message={createErrors.email?.[0]} />
-                        </div>
-                        <div className="col-span-2 flex justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreating(false)}
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                type="button"
-                                onClick={submitCreate}
-                                disabled={creatingSubmit}
-                            >
-                                {creatingSubmit && (
-                                    <Loader2 className="size-4 animate-spin" />
-                                )}
-                                Guardar cliente
-                            </Button>
-                        </div>
-                    </div>
-                )}
+                <div className="col-span-2 grid gap-2">
+                    <Label>Nombre / Razón social</Label>
+                    <Input
+                        value={name}
+                        onChange={(e) => onNameChange(e.target.value)}
+                        disabled={!!customer}
+                    />
+                </div>
+                <div className="col-span-3 grid gap-2">
+                    <Label>
+                        Dirección
+                        {addressRequired && (
+                            <span className="text-red-600"> *</span>
+                        )}
+                    </Label>
+                    <Input
+                        value={address}
+                        onChange={(e) => onAddressChange(e.target.value)}
+                    />
+                </div>
+                <div className="col-span-3 grid gap-2">
+                    <Label>Teléfono</Label>
+                    <Input
+                        value={phone}
+                        onChange={(e) => onPhoneChange(e.target.value)}
+                    />
+                </div>
             </div>
         </div>
     );
@@ -440,20 +315,20 @@ export default function EncomiendaRegister({
     const [remitente, setRemitente] = useState<Customer | null>(null);
     const [remitenteTypeCode, setRemitenteTypeCode] = useState('1');
     const [remitenteCode, setRemitenteCode] = useState('');
+    const [remitenteName, setRemitenteName] = useState('');
     const [remitenteLoading, setRemitenteLoading] = useState(false);
-    const [remitenteNotFound, setRemitenteNotFound] = useState(false);
 
     const [destinatario, setDestinatario] = useState<Customer | null>(null);
     const [destinatarioTypeCode, setDestinatarioTypeCode] = useState('1');
     const [destinatarioCode, setDestinatarioCode] = useState('');
+    const [destinatarioName, setDestinatarioName] = useState('');
     const [destinatarioLoading, setDestinatarioLoading] = useState(false);
-    const [destinatarioNotFound, setDestinatarioNotFound] = useState(false);
 
     const [facturacion, setFacturacion] = useState<Customer | null>(null);
     const [facturacionTypeCode, setFacturacionTypeCode] = useState('1');
     const [facturacionCode, setFacturacionCode] = useState('');
+    const [facturacionName, setFacturacionName] = useState('');
     const [facturacionLoading, setFacturacionLoading] = useState(false);
-    const [facturacionNotFound, setFacturacionNotFound] = useState(false);
     const [facturacionSameAsRemitente, setFacturacionSameAsRemitente] =
         useState(true);
 
@@ -531,7 +406,7 @@ export default function EncomiendaRegister({
 
     function applyRemitente(found: Customer) {
         setRemitente(found);
-        setRemitenteNotFound(false);
+        setRemitenteName(found.name);
         setData((prev) => ({
             ...prev,
             remitente_id: found.id,
@@ -540,6 +415,7 @@ export default function EncomiendaRegister({
         }));
         if (facturacionSameAsRemitente) {
             setFacturacion(found);
+            setFacturacionName(found.name);
             setData((prev) => ({
                 ...prev,
                 customer_fact_id: found.id,
@@ -558,12 +434,15 @@ export default function EncomiendaRegister({
                 remitenteCode,
             );
             if (!found) {
-                setRemitenteNotFound(true);
+                toast.error(
+                    'Cliente no encontrado. Complete los datos para registrarlo.',
+                );
                 setRemitente(null);
                 setData('remitente_id', null);
                 return;
             }
             applyRemitente(found);
+            toast.success('Cliente encontrado.');
         } finally {
             setRemitenteLoading(false);
         }
@@ -571,7 +450,7 @@ export default function EncomiendaRegister({
 
     function applyDestinatario(found: Customer) {
         setDestinatario(found);
-        setDestinatarioNotFound(false);
+        setDestinatarioName(found.name);
         setData((prev) => ({
             ...prev,
             destinatario_id: found.id,
@@ -592,12 +471,15 @@ export default function EncomiendaRegister({
                 destinatarioCode,
             );
             if (!found) {
-                setDestinatarioNotFound(true);
+                toast.error(
+                    'Cliente no encontrado. Complete los datos para registrarlo.',
+                );
                 setDestinatario(null);
                 setData('destinatario_id', null);
                 return;
             }
             applyDestinatario(found);
+            toast.success('Cliente encontrado.');
         } finally {
             setDestinatarioLoading(false);
         }
@@ -605,7 +487,7 @@ export default function EncomiendaRegister({
 
     function applyFacturacion(found: Customer) {
         setFacturacion(found);
-        setFacturacionNotFound(false);
+        setFacturacionName(found.name);
         setData((prev) => ({
             ...prev,
             customer_fact_id: found.id,
@@ -623,12 +505,15 @@ export default function EncomiendaRegister({
                 facturacionCode,
             );
             if (!found) {
-                setFacturacionNotFound(true);
+                toast.error(
+                    'Cliente no encontrado. Complete los datos para registrarlo.',
+                );
                 setFacturacion(null);
                 setData('customer_fact_id', null);
                 return;
             }
             applyFacturacion(found);
+            toast.success('Cliente encontrado.');
         } finally {
             setFacturacionLoading(false);
         }
@@ -638,6 +523,7 @@ export default function EncomiendaRegister({
         setFacturacionSameAsRemitente(checked);
         if (checked && remitente) {
             setFacturacion(remitente);
+            setFacturacionName(remitente.name);
             setData((prev) => ({
                 ...prev,
                 customer_fact_id: remitente.id,
@@ -647,6 +533,7 @@ export default function EncomiendaRegister({
         } else if (!checked) {
             setFacturacion(null);
             setFacturacionCode('');
+            setFacturacionName('');
             setData((prev) => ({
                 ...prev,
                 customer_fact_id: null,
@@ -654,6 +541,32 @@ export default function EncomiendaRegister({
                 customer_fact_phone: '',
             }));
         }
+    }
+
+    async function createAndApply(
+        typeCode: string,
+        code: string,
+        name: string,
+        address: string,
+        phone: string,
+        apply: (found: Customer) => void,
+    ): Promise<boolean> {
+        const result = await createCustomer({
+            type_code: typeCode,
+            code,
+            name,
+            address,
+            phone,
+            email: '',
+        });
+        if (result.errors) {
+            const firstError = Object.values(result.errors)[0]?.[0];
+            toast.error(firstError ?? 'No se pudo registrar el cliente.');
+            return false;
+        }
+        apply(result.customer);
+        toast.success('Cliente registrado correctamente.');
+        return true;
     }
 
     function handleIsHomeChange(checked: boolean) {
@@ -750,47 +663,97 @@ export default function EncomiendaRegister({
         );
     }
 
-    function goNext() {
-        if (step === 1) {
-            if (!remitente || !data.remitente_id) {
-                toast.error('Busque y confirme un remitente.');
-                return;
+    const [advancing, setAdvancing] = useState(false);
+
+    async function goNext() {
+        setAdvancing(true);
+        try {
+            if (step === 1) {
+                if (!data.remitente_id) {
+                    if (!remitenteCode || !remitenteName) {
+                        toast.error(
+                            'Busque o complete los datos del remitente.',
+                        );
+                        return;
+                    }
+                    const ok = await createAndApply(
+                        remitenteTypeCode,
+                        remitenteCode,
+                        remitenteName,
+                        data.remitente_address,
+                        data.remitente_phone,
+                        applyRemitente,
+                    );
+                    if (!ok) return;
+                }
             }
+            if (step === 2) {
+                if (!data.destinatario_id) {
+                    if (!destinatarioCode || !destinatarioName) {
+                        toast.error(
+                            'Busque o complete los datos del destinatario.',
+                        );
+                        return;
+                    }
+                    const ok = await createAndApply(
+                        destinatarioTypeCode,
+                        destinatarioCode,
+                        destinatarioName,
+                        data.destinatario_address,
+                        data.destinatario_phone,
+                        applyDestinatario,
+                    );
+                    if (!ok) return;
+                }
+                if (data.isHome && !data.destinatario_address) {
+                    toast.error(
+                        'La entrega a domicilio requiere la dirección del destinatario.',
+                    );
+                    return;
+                }
+            }
+            if (step === 3) {
+                if (data.paquetes.length === 0) {
+                    toast.error('Agregue al menos un paquete.');
+                    return;
+                }
+            }
+            if (step === 4 && !isContraEntrega) {
+                if (!data.customer_fact_id) {
+                    if (facturacionSameAsRemitente) {
+                        toast.error('Busque y confirme un remitente primero.');
+                        return;
+                    }
+                    if (!facturacionCode || !facturacionName) {
+                        toast.error(
+                            'Busque o complete los datos del cliente de facturación.',
+                        );
+                        return;
+                    }
+                    const ok = await createAndApply(
+                        facturacionTypeCode,
+                        facturacionCode,
+                        facturacionName,
+                        data.customer_fact_address,
+                        data.customer_fact_phone,
+                        applyFacturacion,
+                    );
+                    if (!ok) return;
+                }
+                if (
+                    data.tipo_comprobante === 'FACTURA' &&
+                    facturacion?.type_code !== '6'
+                ) {
+                    toast.error(
+                        'Una Factura requiere un cliente de facturación con RUC.',
+                    );
+                    return;
+                }
+            }
+            setStep((s) => Math.min(s + 1, 5));
+        } finally {
+            setAdvancing(false);
         }
-        if (step === 2) {
-            if (!destinatario || !data.destinatario_id) {
-                toast.error('Busque y confirme un destinatario.');
-                return;
-            }
-            if (data.isHome && !data.destinatario_address) {
-                toast.error(
-                    'La entrega a domicilio requiere la dirección del destinatario.',
-                );
-                return;
-            }
-        }
-        if (step === 3) {
-            if (data.paquetes.length === 0) {
-                toast.error('Agregue al menos un paquete.');
-                return;
-            }
-        }
-        if (step === 4 && !isContraEntrega) {
-            if (!facturacion || !data.customer_fact_id) {
-                toast.error('Busque y confirme el cliente de facturación.');
-                return;
-            }
-            if (
-                data.tipo_comprobante === 'FACTURA' &&
-                facturacion.type_code !== '6'
-            ) {
-                toast.error(
-                    'Una Factura requiere un cliente de facturación con RUC.',
-                );
-                return;
-            }
-        }
-        setStep((s) => Math.min(s + 1, 5));
     }
 
     function goPrev() {
@@ -827,13 +790,13 @@ export default function EncomiendaRegister({
         setStep(1);
         setRemitente(null);
         setRemitenteCode('');
-        setRemitenteNotFound(false);
+        setRemitenteName('');
         setDestinatario(null);
         setDestinatarioCode('');
-        setDestinatarioNotFound(false);
+        setDestinatarioName('');
         setFacturacion(null);
         setFacturacionCode('');
-        setFacturacionNotFound(false);
+        setFacturacionName('');
         setFacturacionSameAsRemitente(true);
         setDraftCantidad('1');
         setDraftUnd(
@@ -991,19 +954,16 @@ export default function EncomiendaRegister({
                         typeCode={remitenteTypeCode}
                         onTypeCodeChange={setRemitenteTypeCode}
                         code={remitenteCode}
-                        onCodeChange={(v) => {
-                            setRemitenteCode(v);
-                            setRemitenteNotFound(false);
-                        }}
+                        onCodeChange={setRemitenteCode}
                         onSearch={handleSearchRemitente}
                         loading={remitenteLoading}
                         customer={remitente}
+                        name={remitenteName}
+                        onNameChange={setRemitenteName}
                         address={data.remitente_address}
                         onAddressChange={(v) => setData('remitente_address', v)}
                         phone={data.remitente_phone}
                         onPhoneChange={(v) => setData('remitente_phone', v)}
-                        notFound={remitenteNotFound}
-                        onCreate={applyRemitente}
                         autoFocus
                     />
                 )}
@@ -1018,13 +978,12 @@ export default function EncomiendaRegister({
                             typeCode={destinatarioTypeCode}
                             onTypeCodeChange={setDestinatarioTypeCode}
                             code={destinatarioCode}
-                            onCodeChange={(v) => {
-                                setDestinatarioCode(v);
-                                setDestinatarioNotFound(false);
-                            }}
+                            onCodeChange={setDestinatarioCode}
                             onSearch={handleSearchDestinatario}
                             loading={destinatarioLoading}
                             customer={destinatario}
+                            name={destinatarioName}
+                            onNameChange={setDestinatarioName}
                             address={data.destinatario_address}
                             onAddressChange={(v) =>
                                 setData('destinatario_address', v)
@@ -1034,8 +993,6 @@ export default function EncomiendaRegister({
                                 setData('destinatario_phone', v)
                             }
                             addressRequired={data.isHome}
-                            notFound={destinatarioNotFound}
-                            onCreate={applyDestinatario}
                             autoFocus
                         />
                         <div className="flex items-center justify-between rounded-lg border px-4 py-3">
@@ -1348,15 +1305,12 @@ export default function EncomiendaRegister({
                                             setFacturacionTypeCode
                                         }
                                         code={facturacionCode}
-                                        onCodeChange={(v) => {
-                                            setFacturacionCode(v);
-                                            setFacturacionNotFound(false);
-                                        }}
+                                        onCodeChange={setFacturacionCode}
                                         onSearch={handleSearchFacturacion}
                                         loading={facturacionLoading}
                                         customer={facturacion}
-                                        notFound={facturacionNotFound}
-                                        onCreate={applyFacturacion}
+                                        name={facturacionName}
+                                        onNameChange={setFacturacionName}
                                         autoFocus
                                         address={data.customer_fact_address}
                                         onAddressChange={(v) =>
@@ -1617,12 +1571,19 @@ export default function EncomiendaRegister({
                         type="button"
                         variant="outline"
                         onClick={goPrev}
-                        disabled={step === 1}
+                        disabled={step === 1 || advancing}
                     >
                         Atrás
                     </Button>
                     {step < 5 ? (
-                        <Button type="button" onClick={goNext}>
+                        <Button
+                            type="button"
+                            onClick={goNext}
+                            disabled={advancing}
+                        >
+                            {advancing && (
+                                <Loader2 className="size-4 animate-spin" />
+                            )}
                             Siguiente
                         </Button>
                     ) : (
