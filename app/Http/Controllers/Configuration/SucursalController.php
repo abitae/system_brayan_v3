@@ -24,8 +24,18 @@ class SucursalController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $ubigeos = DB::table('ubigeo')
+            ->whereNotNull('ubigeo2')
+            ->orderBy('texto_ubigeo')
+            ->get(['ubigeo2', 'dpto', 'prov', 'distrito'])
+            ->map(fn ($row) => [
+                'code' => $row->ubigeo2,
+                'label' => "{$row->dpto} - {$row->prov} - {$row->distrito}",
+            ]);
+
         return Inertia::render('configuration/sucursales/index', [
             'sucursales' => $sucursales,
+            'ubigeos' => $ubigeos,
         ]);
     }
 

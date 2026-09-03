@@ -50,12 +50,22 @@ class EncomiendaController extends Controller
             ->where('isActive', true)
             ->get();
 
+        $ubigeos = DB::table('ubigeo')
+            ->whereNotNull('ubigeo2')
+            ->orderBy('texto_ubigeo')
+            ->get(['ubigeo2', 'dpto', 'prov', 'distrito'])
+            ->map(fn ($row) => [
+                'code' => $row->ubigeo2,
+                'label' => "{$row->dpto} - {$row->prov} - {$row->distrito}",
+            ]);
+
         return Inertia::render('package/encomiendas/register', [
             'sucursalOrigen' => $sucursal,
             'rutas' => $rutas,
             'unidades' => SunatUnidadMedida::query()->orderBy('codigo')->get(),
             'tiposDocumento' => SunatTipoDocumentoIdentidad::query()->orderBy('codigo')->get(['codigo', 'sigla']),
             'metodosPago' => CajaService::METODOS_PAGO,
+            'ubigeos' => $ubigeos,
         ]);
     }
 

@@ -6,6 +6,10 @@ import Heading from '@/components/heading';
 import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
+import {
+    UbigeoCombobox,
+    type UbigeoOption,
+} from '@/components/ubigeo-combobox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,9 +35,37 @@ import type { Paginated } from '@/types/pagination';
 
 type Props = {
     sucursales: Paginated<Sucursal>;
+    ubigeos: UbigeoOption[];
 };
 
-export default function SucursalesIndex({ sucursales }: Props) {
+function UbigeoField({
+    sucursal,
+    ubigeos,
+    error,
+}: {
+    sucursal: Sucursal | null;
+    ubigeos: UbigeoOption[];
+    error?: string;
+}) {
+    const [value, setValue] = useState(sucursal?.ubigeo ?? '');
+
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor="ubigeo">
+                Ubigeo <span className="text-red-600">*</span>
+            </Label>
+            <UbigeoCombobox
+                value={value}
+                onChange={setValue}
+                options={ubigeos}
+            />
+            <input type="hidden" name="ubigeo" value={value} />
+            <InputError message={error} />
+        </div>
+    );
+}
+
+export default function SucursalesIndex({ sucursales, ubigeos }: Props) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<Sucursal | null>(null);
 
@@ -431,17 +463,11 @@ export default function SucursalesIndex({ sucursales }: Props) {
                                         />
                                         <InputError message={errors.address} />
                                     </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="ubigeo">Ubigeo</Label>
-                                        <Input
-                                            id="ubigeo"
-                                            name="ubigeo"
-                                            defaultValue={
-                                                editing?.ubigeo ?? undefined
-                                            }
-                                        />
-                                        <InputError message={errors.ubigeo} />
-                                    </div>
+                                    <UbigeoField
+                                        sucursal={editing}
+                                        ubigeos={ubigeos}
+                                        error={errors.ubigeo}
+                                    />
                                     <div className="grid gap-2">
                                         <Label htmlFor="phone">Teléfono</Label>
                                         <Input

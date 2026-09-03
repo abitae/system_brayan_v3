@@ -22,6 +22,10 @@ import EncomiendaController from '@/actions/App/Http/Controllers/Package/Encomie
 import Heading from '@/components/heading';
 import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
+import {
+    UbigeoCombobox,
+    type UbigeoOption,
+} from '@/components/ubigeo-combobox';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -83,6 +87,7 @@ type Props = {
     unidades: SunatMotivo[];
     tiposDocumento: SunatTipoDocumento[];
     metodosPago: string[];
+    ubigeos: UbigeoOption[];
 };
 
 const STEPS = [
@@ -324,6 +329,7 @@ export default function EncomiendaRegister({
     unidades,
     tiposDocumento,
     metodosPago,
+    ubigeos,
 }: Props) {
     const [step, setStep] = useState(1);
     const primeraRuta = rutas[0] ?? null;
@@ -1502,14 +1508,15 @@ export default function EncomiendaRegister({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label>Ubigeo</Label>
-                                            <Input
+                                            <UbigeoCombobox
                                                 value={data.partida_ubigeo}
-                                                onChange={(e) =>
+                                                onChange={(code) =>
                                                     setData(
                                                         'partida_ubigeo',
-                                                        e.target.value,
+                                                        code,
                                                     )
                                                 }
+                                                options={ubigeos}
                                             />
                                         </div>
                                     </div>
@@ -1538,14 +1545,15 @@ export default function EncomiendaRegister({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label>Ubigeo</Label>
-                                            <Input
+                                            <UbigeoCombobox
                                                 value={data.llegada_ubigeo}
-                                                onChange={(e) =>
+                                                onChange={(code) =>
                                                     setData(
                                                         'llegada_ubigeo',
-                                                        e.target.value,
+                                                        code,
                                                     )
                                                 }
+                                                options={ubigeos}
                                             />
                                         </div>
                                     </div>
