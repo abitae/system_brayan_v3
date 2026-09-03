@@ -2,9 +2,12 @@ import { Head, useForm } from '@inertiajs/react';
 import {
     Check,
     Eraser,
+    Home,
     Loader2,
+    MapPin,
     Package,
     Plus,
+    RotateCcw,
     Search,
     Truck,
     User,
@@ -52,6 +55,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { create as createEncomienda } from '@/routes/encomiendas';
 import type { Sucursal, SucursalConfiguration } from '@/types/configuration';
 import type { SunatMotivo, SunatTipoDocumento } from '@/types/facturacion';
@@ -1352,83 +1356,211 @@ export default function EncomiendaRegister({
 
                 {step === 4 && (
                     <div className="space-y-4">
-                        <div className="grid gap-2 rounded-lg border p-4">
-                            <Label>Sucursal destino</Label>
-                            <Select
-                                value={data.sucursal_dest_id}
-                                onValueChange={handleSucursalDestChange}
-                            >
-                                <SelectTrigger className="max-w-sm">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {rutas
-                                        .filter(
-                                            (ruta) =>
-                                                ruta.sucursal_destino_id !==
-                                                sucursalOrigen.id,
-                                        )
-                                        .map((ruta) => (
-                                            <SelectItem
-                                                key={ruta.sucursal_destino_id}
-                                                value={String(
-                                                    ruta.sucursal_destino_id,
-                                                )}
-                                            >
-                                                {ruta.destino?.name}
-                                            </SelectItem>
-                                        ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.sucursal_dest_id} />
+                        <div className="space-y-3 rounded-xl border p-4">
+                            <div className="flex items-center gap-3">
+                                <MapPin className="text-muted-foreground h-5 w-5" />
+                                <div>
+                                    <h3 className="font-semibold">Destino</h3>
+                                    <p className="text-muted-foreground text-xs">
+                                        Sucursal a la que se enviará la
+                                        encomienda.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="grid max-w-sm gap-2">
+                                <Label>Sucursal destino</Label>
+                                <Select
+                                    value={data.sucursal_dest_id}
+                                    onValueChange={handleSucursalDestChange}
+                                >
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {rutas
+                                            .filter(
+                                                (ruta) =>
+                                                    ruta.sucursal_destino_id !==
+                                                    sucursalOrigen.id,
+                                            )
+                                            .map((ruta) => (
+                                                <SelectItem
+                                                    key={
+                                                        ruta.sucursal_destino_id
+                                                    }
+                                                    value={String(
+                                                        ruta.sucursal_destino_id,
+                                                    )}
+                                                >
+                                                    {ruta.destino?.name}
+                                                </SelectItem>
+                                            ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.sucursal_dest_id} />
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+                        <div className="space-y-4 rounded-xl border p-4">
+                            <div className="flex items-center gap-3">
+                                <Home className="text-muted-foreground h-5 w-5" />
                                 <div>
-                                    <p className="text-sm font-medium">
-                                        Recojo a domicilio
-                                    </p>
+                                    <h3 className="font-semibold">
+                                        Recojo y entrega a domicilio
+                                    </h3>
                                     <p className="text-muted-foreground text-xs">
-                                        El transportista recoge el paquete en
-                                        una dirección particular.
+                                        Independientes de las direcciones de
+                                        remitente y destinatario.
                                     </p>
                                 </div>
-                                <Checkbox
-                                    checked={data.isPickupHome}
-                                    onCheckedChange={(v) =>
-                                        handlePickupHomeChange(v === true)
-                                    }
-                                />
                             </div>
-                            <div className="flex items-center justify-between rounded-lg border px-4 py-3">
-                                <div>
-                                    <p className="text-sm font-medium">
-                                        Entrega a domicilio
-                                    </p>
-                                    <p className="text-muted-foreground text-xs">
-                                        Se entrega en una dirección particular y
-                                        usa un PIN fijo de entrega.
-                                    </p>
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div
+                                    className={cn(
+                                        'rounded-lg border px-4 py-3 transition-colors',
+                                        data.isPickupHome &&
+                                            'border-primary bg-primary/5',
+                                    )}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                Recojo a domicilio
+                                            </p>
+                                            <p className="text-muted-foreground text-xs">
+                                                El transportista recoge el
+                                                paquete en una dirección
+                                                particular.
+                                            </p>
+                                        </div>
+                                        <Checkbox
+                                            checked={data.isPickupHome}
+                                            onCheckedChange={(v) =>
+                                                handlePickupHomeChange(
+                                                    v === true,
+                                                )
+                                            }
+                                        />
+                                    </div>
                                 </div>
-                                <Checkbox
-                                    checked={data.isHome}
-                                    onCheckedChange={(v) =>
-                                        handleIsHomeChange(v === true)
-                                    }
-                                />
+                                <div
+                                    className={cn(
+                                        'rounded-lg border px-4 py-3 transition-colors',
+                                        data.isHome &&
+                                            'border-primary bg-primary/5',
+                                    )}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                Entrega a domicilio
+                                            </p>
+                                            <p className="text-muted-foreground text-xs">
+                                                Se entrega en una dirección
+                                                particular y usa un PIN fijo de
+                                                entrega.
+                                            </p>
+                                        </div>
+                                        <Checkbox
+                                            checked={data.isHome}
+                                            onCheckedChange={(v) =>
+                                                handleIsHomeChange(v === true)
+                                            }
+                                        />
+                                    </div>
+                                </div>
                             </div>
+
+                            {willGenerateGuia && (
+                                <div className="grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2">
+                                    <div className="space-y-3">
+                                        <p className="text-sm font-semibold">
+                                            {data.isPickupHome
+                                                ? 'Dirección de recojo'
+                                                : 'Punto de partida (agencia)'}
+                                        </p>
+                                        <div className="grid gap-2">
+                                            <Label>Dirección</Label>
+                                            <Input
+                                                value={data.partida_direccion}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'partida_direccion',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    data.isPickupHome
+                                                        ? 'Dirección donde se recoge el paquete'
+                                                        : undefined
+                                                }
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label>Ubigeo</Label>
+                                            <Input
+                                                value={data.partida_ubigeo}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'partida_ubigeo',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <p className="text-sm font-semibold">
+                                            {data.isHome
+                                                ? 'Dirección de entrega'
+                                                : 'Punto de llegada (agencia)'}
+                                        </p>
+                                        <div className="grid gap-2">
+                                            <Label>Dirección</Label>
+                                            <Input
+                                                value={data.llegada_direccion}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'llegada_direccion',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    data.isHome
+                                                        ? 'Dirección donde se entrega el paquete'
+                                                        : undefined
+                                                }
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label>Ubigeo</Label>
+                                            <Input
+                                                value={data.llegada_ubigeo}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'llegada_ubigeo',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-between rounded-lg border px-4 py-3">
-                            <div>
-                                <p className="text-sm font-medium">
-                                    Retorno de guía
-                                </p>
-                                <p className="text-muted-foreground text-xs">
-                                    Marca la encomienda para el flujo de retorno
-                                    si no se concreta la entrega.
-                                </p>
+                            <div className="flex items-center gap-3">
+                                <RotateCcw className="text-muted-foreground h-5 w-5" />
+                                <div>
+                                    <p className="text-sm font-medium">
+                                        Retorno de guía
+                                    </p>
+                                    <p className="text-muted-foreground text-xs">
+                                        Marca la encomienda para el flujo de
+                                        retorno si no se concreta la entrega.
+                                    </p>
+                                </div>
                             </div>
                             <Checkbox
                                 checked={data.isReturn}
@@ -1530,83 +1662,6 @@ export default function EncomiendaRegister({
                                 </TableBody>
                             </Table>
                         </div>
-
-                        {willGenerateGuia && (
-                            <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-2">
-                                <div className="space-y-3">
-                                    <p className="text-sm font-semibold">
-                                        {data.isPickupHome
-                                            ? 'Dirección de recojo'
-                                            : 'Punto de partida (agencia)'}
-                                    </p>
-                                    <div className="grid gap-2">
-                                        <Label>Dirección</Label>
-                                        <Input
-                                            value={data.partida_direccion}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'partida_direccion',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder={
-                                                data.isPickupHome
-                                                    ? 'Dirección donde se recoge el paquete'
-                                                    : undefined
-                                            }
-                                        />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label>Ubigeo</Label>
-                                        <Input
-                                            value={data.partida_ubigeo}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'partida_ubigeo',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-3">
-                                    <p className="text-sm font-semibold">
-                                        {data.isHome
-                                            ? 'Dirección de entrega'
-                                            : 'Punto de llegada (agencia)'}
-                                    </p>
-                                    <div className="grid gap-2">
-                                        <Label>Dirección</Label>
-                                        <Input
-                                            value={data.llegada_direccion}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'llegada_direccion',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder={
-                                                data.isHome
-                                                    ? 'Dirección donde se entrega el paquete'
-                                                    : undefined
-                                            }
-                                        />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label>Ubigeo</Label>
-                                        <Input
-                                            value={data.llegada_ubigeo}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'llegada_ubigeo',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
 
                         <div className="grid gap-2">
                             <Label>Observaciones</Label>
