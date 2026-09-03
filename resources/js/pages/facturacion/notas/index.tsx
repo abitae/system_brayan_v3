@@ -1,10 +1,20 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Eye,
+    FileCheck2,
+    FileCode,
+    Filter,
+    Plus,
+    Printer,
+    RefreshCw,
+    Send,
+} from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import SunatStatusDialog from '@/components/facturacion/sunat-status-dialog';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -100,9 +110,16 @@ export default function NotesIndex({ notes, filters }: Props) {
                         description="Notas de crédito emitidas sobre boletas o facturas."
                     />
                     {permissions.includes('facturacion.create-note') && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva nota de crédito</Link>
-                        </Button>
+                        <IconActionButton
+                            asChild
+                            icon={Plus}
+                            label="Nueva nota de crédito"
+                            variant="default"
+                        >
+                            <Link href={create()}>
+                                <Plus className="size-4" />
+                            </Link>
+                        </IconActionButton>
                     )}
                 </div>
 
@@ -122,9 +139,12 @@ export default function NotesIndex({ notes, filters }: Props) {
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
                 </form>
 
                 {canSunat && (
@@ -154,9 +174,12 @@ export default function NotesIndex({ notes, filters }: Props) {
                                 className="max-w-40"
                             />
                         </div>
-                        <Button type="submit" variant="secondary">
-                            Enviar pendientes del rango a SUNAT
-                        </Button>
+                        <IconActionButton
+                            type="submit"
+                            icon={Send}
+                            label="Enviar pendientes del rango a SUNAT"
+                            variant="secondary"
+                        />
                     </form>
                 )}
 
@@ -199,20 +222,22 @@ export default function NotesIndex({ notes, filters }: Props) {
                                         {formatMoney(note.mtoImpVenta)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Eye}
+                                                label="Ver"
+                                                variant="outline"
                                             >
                                                 <Link href={show(note.id)}>
-                                                    Ver
+                                                    <Eye className="size-4" />
                                                 </Link>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="PDF 80mm"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -224,13 +249,14 @@ export default function NotesIndex({ notes, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF 80mm
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="PDF A4"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -242,12 +268,13 @@ export default function NotesIndex({ notes, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF A4
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                             {canSunat && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={Send}
+                                                    label="Enviar a SUNAT"
                                                     variant="outline"
                                                     disabled={
                                                         sending === note.id
@@ -255,26 +282,24 @@ export default function NotesIndex({ notes, filters }: Props) {
                                                     onClick={() =>
                                                         sendToSunat(note)
                                                     }
-                                                >
-                                                    Enviar a SUNAT
-                                                </Button>
+                                                />
                                             )}
                                             {canSunat && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={RefreshCw}
+                                                    label="Estado"
                                                     variant="ghost"
                                                     onClick={() =>
                                                         openStatus(note)
                                                     }
-                                                >
-                                                    Estado
-                                                </Button>
+                                                />
                                             )}
                                             {canSunat && note.xml_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCode}
+                                                    label="Descargar XML"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -282,15 +307,16 @@ export default function NotesIndex({ notes, filters }: Props) {
                                                                 .url
                                                         }
                                                     >
-                                                        XML
+                                                        <FileCode className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                             {canSunat && note.cdr_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCheck2}
+                                                    label="Descargar CDR"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -298,9 +324,9 @@ export default function NotesIndex({ notes, filters }: Props) {
                                                                 .url
                                                         }
                                                     >
-                                                        CDR
+                                                        <FileCheck2 className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                         </div>
                                     </TableCell>

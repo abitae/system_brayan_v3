@@ -1,9 +1,11 @@
 import { Head, router } from '@inertiajs/react';
+import { Filter, Pencil, Send } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import EncomiendaEnvioController from '@/actions/App/Http/Controllers/Package/EncomiendaEnvioController';
 import { enviar } from '@/routes/encomiendas';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -222,21 +224,25 @@ export default function EncomiendasEnviar({
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                        type="submit"
+                    />
                 </form>
 
                 <div className="flex items-center justify-between rounded-lg border px-4 py-2">
                     <p className="text-sm">
                         {selected.length} encomienda(s) seleccionada(s)
                     </p>
-                    <Button
+                    <IconActionButton
+                        icon={Send}
+                        label="Enviar seleccionadas"
+                        variant="default"
                         disabled={selected.length === 0}
                         onClick={() => setConfirmOpen(true)}
-                    >
-                        Enviar seleccionadas
-                    </Button>
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -293,13 +299,12 @@ export default function EncomiendasEnviar({
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {e.tipo_comprobante === 'TICKET' && (
-                                            <Button
-                                                size="sm"
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() => setEditing(e)}
-                                            >
-                                                Editar
-                                            </Button>
+                                            />
                                         )}
                                     </TableCell>
                                 </TableRow>

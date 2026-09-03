@@ -1,8 +1,9 @@
 import { Head, router } from '@inertiajs/react';
+import { FileSpreadsheet, Filter } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -150,10 +151,18 @@ export default function VentasReporte({
                             </SelectContent>
                         </Select>
                     </div>
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                    >
                         <a
                             href={
                                 exportVentasReport({
@@ -163,9 +172,9 @@ export default function VentasReporte({
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

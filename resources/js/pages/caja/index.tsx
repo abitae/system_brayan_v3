@@ -1,7 +1,9 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import CajaController from '@/actions/App/Http/Controllers/Caja/CajaController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -150,15 +152,20 @@ export default function CajaIndex({
                         description={`Caja abierta el ${new Date(caja.created_at ?? '').toLocaleString()}`}
                     />
                     <div className="flex gap-2">
-                        <Button variant="outline" asChild>
+                        <IconActionButton
+                            asChild
+                            icon={Printer}
+                            label="Imprimir reporte"
+                            variant="outline"
+                        >
                             <a
                                 href={cajaPdf(caja.id).url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                Imprimir reporte
+                                <Printer className="size-4" />
                             </a>
-                        </Button>
+                        </IconActionButton>
                         <Button variant="outline" asChild>
                             <Link href={historial()}>Historial</Link>
                         </Button>
@@ -229,13 +236,19 @@ export default function CajaIndex({
                     </div>
                 </div>
 
-                <div className="flex gap-2">
-                    <Button onClick={() => setEntryOpen(true)}>
-                        Nuevo ingreso
-                    </Button>
-                    <Button variant="outline" onClick={() => setExitOpen(true)}>
-                        Nuevo egreso
-                    </Button>
+                <div className="flex items-center gap-1">
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo ingreso"
+                        variant="default"
+                        onClick={() => setEntryOpen(true)}
+                    />
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo egreso"
+                        variant="outline"
+                        onClick={() => setExitOpen(true)}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">

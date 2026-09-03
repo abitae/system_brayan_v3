@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { Eye, FileSpreadsheet, Filter, Receipt } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -273,10 +275,18 @@ export default function EncomiendasReporte({
                             </SelectContent>
                         </Select>
                     </div>
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                    >
                         <a
                             href={
                                 exportEncomiendasReport({
@@ -286,9 +296,9 @@ export default function EncomiendasReporte({
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 <div className="overflow-x-auto rounded-lg border">
@@ -348,21 +358,21 @@ export default function EncomiendasReporte({
                                         {money(encomienda.monto)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Eye}
+                                                label="Ver"
                                                 variant="outline"
                                                 onClick={() =>
                                                     setDetail(encomienda)
                                                 }
-                                            >
-                                                Ver
-                                            </Button>
+                                            />
                                             {!encomienda.doc_factura && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="secondary"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={Receipt}
+                                                    label="Emitir boleta/factura"
+                                                    variant="secondary"
                                                 >
                                                     <Link
                                                         href={
@@ -374,9 +384,9 @@ export default function EncomiendasReporte({
                                                             }).url
                                                         }
                                                     >
-                                                        Emitir boleta/factura
+                                                        <Receipt className="size-4" />
                                                     </Link>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                         </div>
                                     </TableCell>

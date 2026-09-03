@@ -1,9 +1,10 @@
 import { Head, router } from '@inertiajs/react';
+import { Ban, FileSpreadsheet, Filter, Printer } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -225,10 +226,18 @@ export default function ContableReporte({
                             </SelectContent>
                         </Select>
                     </div>
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                    >
                         <a
                             href={
                                 exportContableReport({
@@ -238,9 +247,9 @@ export default function ContableReporte({
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -348,11 +357,12 @@ export default function ContableReporte({
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="PDF"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -372,19 +382,20 @@ export default function ContableReporte({
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                             {registro.puede_anular && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={Ban}
+                                                    label="Anular"
+                                                    variant="outline"
                                                 >
                                                     <a href={voidIndex().url}>
-                                                        Anular
+                                                        <Ban className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                         </div>
                                     </TableCell>

@@ -1,7 +1,19 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Eye,
+    FileCheck2,
+    FileCode,
+    FileSpreadsheet,
+    Filter,
+    Plus,
+    Printer,
+    RefreshCw,
+    Send,
+} from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import SunatStatusDialog from '@/components/facturacion/sunat-status-dialog';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -106,9 +118,16 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                         description="Boletas y facturas emitidas, con envío y consulta de estado ante SUNAT."
                     />
                     {permissions.includes('facturacion.create-invoice') && (
-                        <Button asChild>
-                            <Link href={create()}>Nuevo comprobante</Link>
-                        </Button>
+                        <IconActionButton
+                            asChild
+                            icon={Plus}
+                            label="Nuevo comprobante"
+                            variant="default"
+                        >
+                            <Link href={create()}>
+                                <Plus className="size-4" />
+                            </Link>
+                        </IconActionButton>
                     )}
                 </div>
 
@@ -128,10 +147,18 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        type="submit"
+                        variant="outline"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                    >
                         <a
                             href={
                                 exportInvoices({ query: { search, fecha } }).url
@@ -139,9 +166,9 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 {canSunat && (
@@ -218,20 +245,22 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                         {formatMoney(invoice.mtoImpVenta)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Eye}
+                                                label="Ver"
+                                                variant="outline"
                                             >
                                                 <Link href={show(invoice.id)}>
-                                                    Ver
+                                                    <Eye className="size-4" />
                                                 </Link>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="Imprimir 80mm"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -243,13 +272,14 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF 80mm
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="Imprimir A4"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -261,14 +291,15 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF A4
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                             {canSunat &&
                                                 invoice.estado !==
                                                     'ANULADO' && (
-                                                    <Button
-                                                        size="sm"
+                                                    <IconActionButton
+                                                        icon={Send}
+                                                        label="Enviar a SUNAT"
                                                         variant="outline"
                                                         disabled={
                                                             sending ===
@@ -277,26 +308,24 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                                         onClick={() =>
                                                             sendToSunat(invoice)
                                                         }
-                                                    >
-                                                        Enviar a SUNAT
-                                                    </Button>
+                                                    />
                                                 )}
                                             {canSunat && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={RefreshCw}
+                                                    label="Consultar estado"
                                                     variant="ghost"
                                                     onClick={() =>
                                                         openStatus(invoice)
                                                     }
-                                                >
-                                                    Estado
-                                                </Button>
+                                                />
                                             )}
                                             {canSunat && invoice.xml_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCode}
+                                                    label="Descargar XML"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -304,15 +333,16 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                                                 .url
                                                         }
                                                     >
-                                                        XML
+                                                        <FileCode className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                             {canSunat && invoice.cdr_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCheck2}
+                                                    label="Descargar CDR"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -320,9 +350,9 @@ export default function InvoicesIndex({ invoices, filters }: Props) {
                                                                 .url
                                                         }
                                                     >
-                                                        CDR
+                                                        <FileCheck2 className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                         </div>
                                     </TableCell>

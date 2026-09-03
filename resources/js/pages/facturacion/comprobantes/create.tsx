@@ -1,8 +1,10 @@
 import { Form, Head } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import InvoiceController from '@/actions/App/Http/Controllers/Facturacion/InvoiceController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -609,16 +611,14 @@ export default function InvoiceCreate({
                                                     ).toFixed(2)}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Button
-                                                        type="button"
+                                                    <IconActionButton
+                                                        icon={X}
+                                                        label="Quitar"
                                                         variant="ghost"
-                                                        size="sm"
                                                         onClick={() =>
                                                             removeLine(line.key)
                                                         }
-                                                    >
-                                                        Quitar
-                                                    </Button>
+                                                    />
                                                 </TableCell>
                                             </TableRow>
                                         ))}

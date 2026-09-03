@@ -1,6 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Ban, Filter } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -198,16 +200,16 @@ export default function AnulacionesIndex({
                                     />
                                 </div>
                                 <div className="md:col-span-4">
-                                    <Button
+                                    <IconActionButton
                                         type="submit"
+                                        icon={Ban}
+                                        label="Anular boletas aceptadas de esa fecha"
                                         variant="destructive"
                                         disabled={
                                             summaryProcessing ||
                                             !summarySucursal
                                         }
-                                    >
-                                        Anular boletas aceptadas de esa fecha
-                                    </Button>
+                                    />
                                 </div>
                             </form>
                         </CardContent>
@@ -230,9 +232,12 @@ export default function AnulacionesIndex({
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
                 </form>
 
                 <div className="overflow-x-auto rounded-lg border">
@@ -289,16 +294,15 @@ export default function AnulacionesIndex({
                                         </TableCell>
                                         <TableCell className="text-right">
                                             {canVoid && row.tipoDoc === '01' ? (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={Ban}
+                                                    label="Anular"
                                                     variant="destructive"
                                                     disabled={!dentroPlazo}
                                                     onClick={() =>
                                                         openVoid(row)
                                                     }
-                                                >
-                                                    Anular
-                                                </Button>
+                                                />
                                             ) : (
                                                 <span className="text-muted-foreground text-xs">
                                                     Anular por resumen diario

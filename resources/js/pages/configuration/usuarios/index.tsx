@@ -1,8 +1,10 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
+import { LogIn, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ImpersonateController from '@/actions/App/Http/Controllers/Configuration/ImpersonateController';
 import UserController from '@/actions/App/Http/Controllers/Configuration/UserController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import PasswordInput from '@/components/password-input';
@@ -90,7 +92,12 @@ export default function UsuariosIndex({ users, sucursales, roles }: Props) {
                         title="Usuarios"
                         description="Administra las cuentas internas del sistema."
                     />
-                    <Button onClick={openCreate}>Nuevo usuario</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo usuario"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -132,41 +139,39 @@ export default function UsuariosIndex({ users, sucursales, roles }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
+                                        <div className="flex justify-end gap-1">
                                             {isSuperAdmin && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={LogIn}
+                                                    label="Iniciar sesión"
                                                     variant="outline"
                                                     onClick={() =>
                                                         impersonate(user)
                                                     }
-                                                >
-                                                    Iniciar sesión
-                                                </Button>
+                                                />
                                             )}
-                                            <Button
-                                                size="sm"
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() => openEdit(user)}
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Power}
+                                                label={
+                                                    user.is_active
+                                                        ? 'Desactivar'
+                                                        : 'Activar'
+                                                }
                                                 variant="outline"
                                                 onClick={() => toggle(user)}
-                                            >
-                                                {user.is_active
-                                                    ? 'Desactivar'
-                                                    : 'Activar'}
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() => destroy(user)}
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

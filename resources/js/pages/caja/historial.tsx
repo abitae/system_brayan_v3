@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
+import { Eye, Printer } from 'lucide-react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -95,29 +97,31 @@ export default function CajaHistorial({ cajas }: Props) {
                                         {formatMoney(caja.monto_cierre)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Eye}
+                                                label="Ver detalle"
+                                                variant="outline"
                                             >
                                                 <Link href={show(caja.id)}>
-                                                    Ver detalle
+                                                    <Eye className="size-4" />
                                                 </Link>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="Imprimir"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={cajaPdf(caja.id).url}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Imprimir
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                         </div>
                                     </TableCell>
                                 </TableRow>

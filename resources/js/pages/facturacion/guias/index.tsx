@@ -1,10 +1,21 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Eye,
+    FileCheck2,
+    FileCode,
+    FileSpreadsheet,
+    Filter,
+    Plus,
+    Printer,
+    RefreshCw,
+    Send,
+} from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import SunatStatusDialog from '@/components/facturacion/sunat-status-dialog';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -108,9 +119,16 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                         description="Guías emitidas para el traslado de encomiendas. El envío a SUNAT es asíncrono (API GRE): se obtiene un ticket y luego se consulta el estado."
                     />
                     {permissions.includes('facturacion.despache') && (
-                        <Button asChild>
-                            <Link href={create()}>Nueva guía</Link>
-                        </Button>
+                        <IconActionButton
+                            asChild
+                            icon={Plus}
+                            label="Nueva guía"
+                            variant="default"
+                        >
+                            <Link href={create()}>
+                                <Plus className="size-4" />
+                            </Link>
+                        </IconActionButton>
                     )}
                 </div>
 
@@ -130,10 +148,18 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                    >
                         <a
                             href={
                                 exportDespatches({ query: { search, fecha } })
@@ -142,9 +168,9 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 {canSunat && (
@@ -174,9 +200,12 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                 className="max-w-40"
                             />
                         </div>
-                        <Button type="submit" variant="secondary">
-                            Enviar / actualizar pendientes del rango
-                        </Button>
+                        <IconActionButton
+                            type="submit"
+                            icon={Send}
+                            label="Enviar / actualizar pendientes del rango"
+                            variant="secondary"
+                        />
                     </form>
                 )}
 
@@ -218,20 +247,22 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Eye}
+                                                label="Ver"
+                                                variant="outline"
                                             >
                                                 <Link href={show(despatche.id)}>
-                                                    Ver
+                                                    <Eye className="size-4" />
                                                 </Link>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="PDF 80mm"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -244,13 +275,14 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF 80mm
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="PDF A4"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -263,12 +295,13 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    PDF A4
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                             {canSunat && !despatche.ticket && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={Send}
+                                                    label="Enviar a SUNAT"
                                                     variant="outline"
                                                     disabled={
                                                         working === despatche.id
@@ -276,15 +309,14 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                     onClick={() =>
                                                         sendToSunat(despatche)
                                                     }
-                                                >
-                                                    Enviar a SUNAT
-                                                </Button>
+                                                />
                                             )}
                                             {canSunat &&
                                                 despatche.ticket &&
                                                 !despatche.cdr_code && (
-                                                    <Button
-                                                        size="sm"
+                                                    <IconActionButton
+                                                        icon={RefreshCw}
+                                                        label="Actualizar estado"
                                                         variant="outline"
                                                         disabled={
                                                             working ===
@@ -295,26 +327,24 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                                 despatche,
                                                             )
                                                         }
-                                                    >
-                                                        Actualizar estado
-                                                    </Button>
+                                                    />
                                                 )}
                                             {canSunat && (
-                                                <Button
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={RefreshCw}
+                                                    label="Estado"
                                                     variant="ghost"
                                                     onClick={() =>
                                                         openStatus(despatche)
                                                     }
-                                                >
-                                                    Estado
-                                                </Button>
+                                                />
                                             )}
                                             {canSunat && despatche.xml_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCode}
+                                                    label="Descargar XML"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -323,15 +353,16 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                             ).url
                                                         }
                                                     >
-                                                        XML
+                                                        <FileCode className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                             {canSunat && despatche.cdr_path && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
+                                                <IconActionButton
                                                     asChild
+                                                    icon={FileCheck2}
+                                                    label="Descargar CDR"
+                                                    variant="ghost"
                                                 >
                                                     <a
                                                         href={
@@ -340,9 +371,9 @@ export default function DespatchesIndex({ despatches, filters }: Props) {
                                                             ).url
                                                         }
                                                     >
-                                                        CDR
+                                                        <FileCheck2 className="size-4" />
                                                     </a>
-                                                </Button>
+                                                </IconActionButton>
                                             )}
                                         </div>
                                     </TableCell>

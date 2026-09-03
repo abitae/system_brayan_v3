@@ -1,9 +1,10 @@
 import { Head, router } from '@inertiajs/react';
+import { Eye, FileText, Filter, Tag } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -107,9 +108,12 @@ export default function EncomiendasHistorial({ encomiendas, filters }: Props) {
                             ))}
                         </SelectContent>
                     </Select>
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                        type="submit"
+                    />
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -158,20 +162,20 @@ export default function EncomiendasHistorial({ encomiendas, filters }: Props) {
                                         {money(encomienda.monto)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex flex-wrap justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex flex-wrap justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Eye}
+                                                label="Ver"
                                                 variant="outline"
                                                 onClick={() =>
                                                     setDetail(encomienda)
                                                 }
-                                            >
-                                                Ver
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            />
+                                            <IconActionButton
                                                 asChild
+                                                icon={Tag}
+                                                label="Sticker"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -182,13 +186,14 @@ export default function EncomiendasHistorial({ encomiendas, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Sticker
+                                                    <Tag className="size-4" />
                                                 </a>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={FileText}
+                                                label="Declaración"
+                                                variant="ghost"
                                             >
                                                 <a
                                                     href={
@@ -199,9 +204,9 @@ export default function EncomiendasHistorial({ encomiendas, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Declaración
+                                                    <FileText className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                         </div>
                                     </TableCell>
                                 </TableRow>

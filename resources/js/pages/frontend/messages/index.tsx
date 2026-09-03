@@ -1,7 +1,9 @@
 import { Head, router } from '@inertiajs/react';
+import { CheckCheck, Eye } from 'lucide-react';
 import { useState } from 'react';
 import MessageController from '@/actions/App/Http/Controllers/Frontend/MessageController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,25 +86,25 @@ export default function MessagesIndex({ messages }: Props) {
                                         {message.created_at ?? '—'}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Eye}
+                                                label="Ver"
                                                 variant="outline"
                                                 onClick={() =>
                                                     setSelected(message)
                                                 }
-                                            >
-                                                Ver
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={CheckCheck}
+                                                label={
+                                                    message.isActive
+                                                        ? 'Marcar leído'
+                                                        : 'Marcar no leído'
+                                                }
                                                 variant="outline"
                                                 onClick={() => toggle(message)}
-                                            >
-                                                {message.isActive
-                                                    ? 'Marcar leído'
-                                                    : 'Marcar no leído'}
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

@@ -1,7 +1,9 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import SucursalController from '@/actions/App/Http/Controllers/Configuration/SucursalController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -75,7 +77,12 @@ export default function SucursalesIndex({ sucursales }: Props) {
                         title="Sucursales"
                         description="Administra las agencias del sistema."
                     />
-                    <Button onClick={openCreate}>Nueva sucursal</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nueva sucursal"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -113,34 +120,33 @@ export default function SucursalesIndex({ sucursales }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() =>
                                                     openEdit(sucursal)
                                                 }
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Power}
+                                                label={
+                                                    sucursal.isActive
+                                                        ? 'Desactivar'
+                                                        : 'Activar'
+                                                }
                                                 variant="outline"
                                                 onClick={() => toggle(sucursal)}
-                                            >
-                                                {sucursal.isActive
-                                                    ? 'Desactivar'
-                                                    : 'Activar'}
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() =>
                                                     destroy(sucursal)
                                                 }
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

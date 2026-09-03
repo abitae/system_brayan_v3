@@ -1,8 +1,10 @@
 import { router } from '@inertiajs/react';
+import { Filter, PackageCheck } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -99,9 +101,12 @@ export function EncomiendaEntregaList({
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        type="submit"
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                    />
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -145,12 +150,12 @@ export function EncomiendaEntregaList({
                                         {money(e.monto)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button
-                                            size="sm"
+                                        <IconActionButton
+                                            icon={PackageCheck}
+                                            label="Entregar"
+                                            variant="default"
                                             onClick={() => setTarget(e)}
-                                        >
-                                            Entregar
-                                        </Button>
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}

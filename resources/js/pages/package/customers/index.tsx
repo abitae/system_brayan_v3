@@ -1,8 +1,10 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Pencil, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -156,7 +158,12 @@ export default function CustomersIndex({ customers, filters }: Props) {
                         title="Clientes"
                         description="Administra los clientes registrados."
                     />
-                    <Button onClick={openCreate}>Nuevo cliente</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo cliente"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <form
@@ -168,9 +175,12 @@ export default function CustomersIndex({ customers, filters }: Props) {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
-                    <Button type="submit" variant="outline">
-                        Buscar
-                    </Button>
+                    <IconActionButton
+                        type="submit"
+                        icon={Search}
+                        label="Buscar"
+                        variant="outline"
+                    />
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -215,34 +225,33 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() =>
                                                     openEdit(customer)
                                                 }
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Power}
+                                                label={
+                                                    customer.isActive
+                                                        ? 'Desactivar'
+                                                        : 'Activar'
+                                                }
                                                 variant="outline"
                                                 onClick={() => toggle(customer)}
-                                            >
-                                                {customer.isActive
-                                                    ? 'Desactivar'
-                                                    : 'Activar'}
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() =>
                                                     destroy(customer)
                                                 }
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

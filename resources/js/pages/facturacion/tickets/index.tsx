@@ -1,8 +1,9 @@
 import { Head, router } from '@inertiajs/react';
+import { Filter, Printer } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -65,9 +66,12 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                         onChange={(e) => setFecha(e.target.value)}
                         className="max-w-40"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        type="submit"
+                        variant="outline"
+                    />
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -103,11 +107,12 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                         {formatMoney(ticket.mtoImpVenta)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="Imprimir 80mm"
+                                                variant="outline"
                                             >
                                                 <a
                                                     href={
@@ -119,13 +124,14 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    80mm
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
+                                            </IconActionButton>
+                                            <IconActionButton
                                                 asChild
+                                                icon={Printer}
+                                                label="Imprimir A4"
+                                                variant="outline"
                                             >
                                                 <a
                                                     href={
@@ -137,9 +143,9 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    A4
+                                                    <Printer className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                         </div>
                                     </TableCell>
                                 </TableRow>

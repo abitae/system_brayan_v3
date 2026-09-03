@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
+import { Printer } from 'lucide-react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -61,15 +63,20 @@ export default function CajaShow({ caja, stats }: Props) {
                         }
                     />
                     <div className="flex gap-2">
-                        <Button variant="outline" asChild>
+                        <IconActionButton
+                            asChild
+                            icon={Printer}
+                            label="Imprimir reporte"
+                            variant="outline"
+                        >
                             <a
                                 href={cajaPdf(caja.id).url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                Imprimir reporte
+                                <Printer className="size-4" />
                             </a>
-                        </Button>
+                        </IconActionButton>
                         <Button variant="outline" asChild>
                             <Link href={historial()}>Volver al historial</Link>
                         </Button>

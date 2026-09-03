@@ -1,9 +1,10 @@
 import { Head } from '@inertiajs/react';
+import { Eye, FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -79,18 +80,18 @@ export default function EncomiendasManifiestos({
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Eye}
+                                                label="Ver detalle"
                                                 variant="outline"
                                                 onClick={() => setDetail(m)}
-                                            >
-                                                Ver detalle
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="secondary"
+                                            />
+                                            <IconActionButton
                                                 asChild
+                                                icon={FileSpreadsheet}
+                                                label="Exportar a Excel"
+                                                variant="secondary"
                                             >
                                                 <a
                                                     href={
@@ -100,9 +101,9 @@ export default function EncomiendasManifiestos({
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >
-                                                    Exportar a Excel
+                                                    <FileSpreadsheet className="size-4" />
                                                 </a>
-                                            </Button>
+                                            </IconActionButton>
                                         </div>
                                     </TableCell>
                                 </TableRow>

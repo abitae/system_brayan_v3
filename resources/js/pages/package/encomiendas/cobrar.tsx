@@ -1,9 +1,11 @@
 import { Head, router } from '@inertiajs/react';
+import { CircleDollarSign, FileSpreadsheet, Filter } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
 import EncomiendaCobroController from '@/actions/App/Http/Controllers/Package/EncomiendaCobroController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -191,18 +193,27 @@ export default function EncomiendasCobrar({
                             ))}
                         </SelectContent>
                     </Select>
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
-                    <Button type="button" variant="secondary" asChild>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                        type="submit"
+                    />
+                    <IconActionButton
+                        asChild
+                        icon={FileSpreadsheet}
+                        label="Exportar a Excel"
+                        variant="secondary"
+                        type="button"
+                    >
                         <a
                             href={exportCobrar({ query: form }).url}
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            Exportar a Excel
+                            <FileSpreadsheet className="size-4" />
                         </a>
-                    </Button>
+                    </IconActionButton>
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -253,12 +264,12 @@ export default function EncomiendasCobrar({
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {e.estado_credito === 'Pendiente' && (
-                                            <Button
-                                                size="sm"
+                                            <IconActionButton
+                                                icon={CircleDollarSign}
+                                                label="Cobrar"
+                                                variant="outline"
                                                 onClick={() => setTarget(e)}
-                                            >
-                                                Cobrar
-                                            </Button>
+                                            />
                                         )}
                                     </TableCell>
                                 </TableRow>

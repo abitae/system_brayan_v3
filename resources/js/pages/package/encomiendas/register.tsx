@@ -1,11 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Package, Truck, User, UserCheck } from 'lucide-react';
+import { Package, Truck, User, UserCheck, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
 import EncomiendaController from '@/actions/App/Http/Controllers/Package/EncomiendaController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -894,16 +895,14 @@ export default function EncomiendaRegister({
                                             {money(p.cantidad * p.amount)}
                                         </TableCell>
                                         <TableCell>
-                                            <Button
-                                                type="button"
-                                                size="sm"
+                                            <IconActionButton
+                                                icon={X}
+                                                label="Quitar"
                                                 variant="ghost"
                                                 onClick={() =>
                                                     removePaquete(p.key)
                                                 }
-                                            >
-                                                Quitar
-                                            </Button>
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -1158,16 +1157,14 @@ export default function EncomiendaRegister({
                                             <TableCell>{d.documento}</TableCell>
                                             <TableCell>{d.ruc}</TableCell>
                                             <TableCell>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
+                                                <IconActionButton
+                                                    icon={X}
+                                                    label="Quitar"
                                                     variant="ghost"
                                                     onClick={() =>
                                                         removeDocTraslado(d.key)
                                                     }
-                                                >
-                                                    Quitar
-                                                </Button>
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     ))}

@@ -1,7 +1,9 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import SucursalConfigurationController from '@/actions/App/Http/Controllers/Configuration/SucursalConfigurationController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -95,7 +97,12 @@ export default function RutasIndex({
                         title="Rutas de envío"
                         description="Configura el vehículo y transportista por defecto entre sucursales. Solo puede existir una ruta activa por combinación origen-destino."
                     />
-                    <Button onClick={openCreate}>Nueva ruta</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nueva ruta"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -137,30 +144,29 @@ export default function RutasIndex({
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() => openEdit(ruta)}
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Power}
+                                                label={
+                                                    ruta.isActive
+                                                        ? 'Desactivar'
+                                                        : 'Activar'
+                                                }
                                                 variant="outline"
                                                 onClick={() => toggle(ruta)}
-                                            >
-                                                {ruta.isActive
-                                                    ? 'Desactivar'
-                                                    : 'Activar'}
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() => destroy(ruta)}
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

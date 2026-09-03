@@ -1,7 +1,9 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import RoleController from '@/actions/App/Http/Controllers/Configuration/RoleController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -96,7 +98,12 @@ export default function RolesIndex({ roles, permissions }: Props) {
                         title="Roles y permisos"
                         description="Administra los roles del sistema y sus permisos por módulo."
                     />
-                    <Button onClick={openCreate}>Nuevo rol</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo rol"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -121,21 +128,19 @@ export default function RolesIndex({ roles, permissions }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() => openEdit(role)}
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() => destroy(role)}
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

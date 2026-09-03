@@ -1,7 +1,9 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import TransportistaController from '@/actions/App/Http/Controllers/Configuration/TransportistaController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -85,7 +87,12 @@ export default function TransportistasIndex({ transportistas }: Props) {
                         title="Transportistas"
                         description="Administra a los choferes / transportistas."
                     />
-                    <Button onClick={openCreate}>Nuevo transportista</Button>
+                    <IconActionButton
+                        icon={Plus}
+                        label="Nuevo transportista"
+                        variant="default"
+                        onClick={openCreate}
+                    />
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -125,36 +132,35 @@ export default function TransportistasIndex({ transportistas }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button
-                                                size="sm"
+                                        <div className="flex justify-end gap-1">
+                                            <IconActionButton
+                                                icon={Pencil}
+                                                label="Editar"
                                                 variant="outline"
                                                 onClick={() =>
                                                     openEdit(transportista)
                                                 }
-                                            >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Power}
+                                                label={
+                                                    transportista.isActive
+                                                        ? 'Desactivar'
+                                                        : 'Activar'
+                                                }
                                                 variant="outline"
                                                 onClick={() =>
                                                     toggle(transportista)
                                                 }
-                                            >
-                                                {transportista.isActive
-                                                    ? 'Desactivar'
-                                                    : 'Activar'}
-                                            </Button>
-                                            <Button
-                                                size="sm"
+                                            />
+                                            <IconActionButton
+                                                icon={Trash2}
+                                                label="Eliminar"
                                                 variant="destructive"
                                                 onClick={() =>
                                                     destroy(transportista)
                                                 }
-                                            >
-                                                Eliminar
-                                            </Button>
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

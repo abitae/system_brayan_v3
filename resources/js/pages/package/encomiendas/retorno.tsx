@@ -1,8 +1,10 @@
 import { Head, router } from '@inertiajs/react';
+import { Filter, ShieldCheck } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import EncomiendaRetornoController from '@/actions/App/Http/Controllers/Package/EncomiendaRetornoController';
 import Heading from '@/components/heading';
+import { IconActionButton } from '@/components/icon-action-button';
 import InputError from '@/components/input-error';
 import Pagination from '@/components/pagination';
 import { Button } from '@/components/ui/button';
@@ -74,9 +76,12 @@ export default function EncomiendasRetorno({ encomiendas, filters }: Props) {
                         onChange={(e) => setSearch(e.target.value)}
                         className="max-w-xs"
                     />
-                    <Button type="submit" variant="outline">
-                        Filtrar
-                    </Button>
+                    <IconActionButton
+                        icon={Filter}
+                        label="Filtrar"
+                        variant="outline"
+                        type="submit"
+                    />
                 </form>
 
                 <div className="overflow-hidden rounded-lg border">
@@ -108,12 +113,12 @@ export default function EncomiendasRetorno({ encomiendas, filters }: Props) {
                                         {money(e.monto)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button
-                                            size="sm"
+                                        <IconActionButton
+                                            icon={ShieldCheck}
+                                            label="Verificar"
+                                            variant="outline"
                                             onClick={() => setTarget(e)}
-                                        >
-                                            Verificar
-                                        </Button>
+                                        />
                                     </TableCell>
                                 </TableRow>
                             ))}
