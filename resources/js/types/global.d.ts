@@ -13,6 +13,10 @@ export type SubscriptionNotice = {
     is_close: boolean;
 };
 
+export type Impersonating = {
+    original_name: string;
+};
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
@@ -20,6 +24,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             subscriptionNotice: SubscriptionNotice | null;
+            impersonating: Impersonating | null;
             [key: string]: unknown;
         };
     }

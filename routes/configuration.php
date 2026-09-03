@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Configuration\CompanyController;
+use App\Http\Controllers\Configuration\ImpersonateController;
 use App\Http\Controllers\Configuration\RoleController;
 use App\Http\Controllers\Configuration\SucursalConfigurationController;
 use App\Http\Controllers\Configuration\SucursalController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\Configuration\VehiculoController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('configuration')->name('configuration.')->group(function () {
+    Route::post('impersonate/stop', [ImpersonateController::class, 'stop'])->name('impersonate.stop');
+
     Route::middleware('can:config.company')->group(function () {
         Route::get('company', [CompanyController::class, 'edit'])->name('company.edit');
         Route::put('company', [CompanyController::class, 'update'])->name('company.update');
@@ -52,6 +55,7 @@ Route::middleware(['auth'])->prefix('configuration')->name('configuration.')->gr
         Route::put('{user}', [UserController::class, 'update'])->name('update');
         Route::patch('{user}/toggle', [UserController::class, 'toggle'])->name('toggle');
         Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::post('{user}/impersonate', [ImpersonateController::class, 'start'])->name('impersonate.start');
     });
 
     Route::middleware('can:config.role')->prefix('roles')->name('roles.')->group(function () {

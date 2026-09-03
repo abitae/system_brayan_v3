@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Configuration\SubscriptionNotice;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -50,7 +51,24 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'subscriptionNotice' => $user ? $this->activeSubscriptionNotice() : null,
+            'impersonating' => $this->impersonating($request),
         ];
+    }
+
+    /**
+     * @return array{original_name: string}|null
+     */
+    private function impersonating(Request $request): ?array
+    {
+        $originalId = (int) $request->session()->get('impersonate.original_id');
+
+        if ($originalId === 0) {
+            return null;
+        }
+
+        $original = User::query()->find($originalId);
+
+        return $original ? ['original_name' => $original->name] : null;
     }
 
     /**

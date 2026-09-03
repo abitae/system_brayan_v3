@@ -1,5 +1,6 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import ImpersonateController from '@/actions/App/Http/Controllers/Configuration/ImpersonateController';
 import UserController from '@/actions/App/Http/Controllers/Configuration/UserController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -42,6 +43,8 @@ type Props = {
 };
 
 export default function UsuariosIndex({ users, sucursales, roles }: Props) {
+    const { auth } = usePage().props;
+    const isSuperAdmin = auth.user.roles?.includes('SuperAdmin') ?? false;
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState<ConfigurationUser | null>(null);
 
@@ -68,6 +71,12 @@ export default function UsuariosIndex({ users, sucursales, roles }: Props) {
             router.delete(UserController.destroy.url(user.id), {
                 preserveScroll: true,
             });
+        }
+    }
+
+    function impersonate(user: ConfigurationUser) {
+        if (confirm(`¿Iniciar sesión como "${user.name}"?`)) {
+            router.post(ImpersonateController.start.url(user.id));
         }
     }
 
@@ -124,6 +133,17 @@ export default function UsuariosIndex({ users, sucursales, roles }: Props) {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            {isSuperAdmin && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        impersonate(user)
+                                                    }
+                                                >
+                                                    Iniciar sesión
+                                                </Button>
+                                            )}
                                             <Button
                                                 size="sm"
                                                 variant="outline"
