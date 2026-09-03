@@ -668,6 +668,16 @@ export default function EncomiendaRegister({
 
     const [draftDocumento, setDraftDocumento] = useState('');
     const [draftRuc, setDraftRuc] = useState('');
+    const [docsTrasladoOpen, setDocsTrasladoOpen] = useState(false);
+
+    function handleDocsTrasladoToggle(checked: boolean) {
+        setDocsTrasladoOpen(checked);
+        if (!checked) {
+            setData('docsTraslado', []);
+            setDraftDocumento('');
+            setDraftRuc('');
+        }
+    }
 
     function addDocTraslado() {
         if (!draftDocumento || !draftRuc) {
@@ -834,6 +844,7 @@ export default function EncomiendaRegister({
         setDraftAmount('');
         setDraftDocumento('');
         setDraftRuc('');
+        setDocsTrasladoOpen(false);
         reset();
     }
 
@@ -1355,26 +1366,19 @@ export default function EncomiendaRegister({
                 )}
 
                 {step === 4 && (
-                    <div className="space-y-4">
-                        <div className="space-y-3 rounded-xl border p-4">
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
                             <div className="flex items-center gap-3">
                                 <MapPin className="text-muted-foreground h-5 w-5" />
-                                <div>
-                                    <h3 className="font-semibold">Destino</h3>
-                                    <p className="text-muted-foreground text-xs">
-                                        Sucursal a la que se enviará la
-                                        encomienda.
-                                    </p>
-                                </div>
+                                <h3 className="font-semibold">Destino</h3>
                             </div>
-                            <div className="grid max-w-sm gap-2">
-                                <Label>Sucursal destino</Label>
+                            <div className="grid w-full max-w-xs gap-1">
                                 <Select
                                     value={data.sucursal_dest_id}
                                     onValueChange={handleSucursalDestChange}
                                 >
                                     <SelectTrigger className="w-full">
-                                        <SelectValue />
+                                        <SelectValue placeholder="Sucursal destino" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {rutas
@@ -1401,7 +1405,7 @@ export default function EncomiendaRegister({
                             </div>
                         </div>
 
-                        <div className="space-y-4 rounded-xl border p-4">
+                        <div className="space-y-3 rounded-xl border p-4">
                             <div className="flex items-center gap-3">
                                 <Home className="text-muted-foreground h-5 w-5" />
                                 <div>
@@ -1414,7 +1418,7 @@ export default function EncomiendaRegister({
                                     </p>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div
                                     className={cn(
                                         'rounded-lg border px-4 py-3 transition-colors',
@@ -1472,8 +1476,8 @@ export default function EncomiendaRegister({
                             </div>
 
                             {willGenerateGuia && (
-                                <div className="grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2">
-                                    <div className="space-y-3">
+                                <div className="grid grid-cols-1 gap-3 border-t pt-3 md:grid-cols-2">
+                                    <div className="space-y-2">
                                         <p className="text-sm font-semibold">
                                             {data.isPickupHome
                                                 ? 'Dirección de recojo'
@@ -1509,7 +1513,7 @@ export default function EncomiendaRegister({
                                             />
                                         </div>
                                     </div>
-                                    <div className="space-y-3">
+                                    <div className="space-y-2">
                                         <p className="text-sm font-semibold">
                                             {data.isHome
                                                 ? 'Dirección de entrega'
@@ -1549,118 +1553,148 @@ export default function EncomiendaRegister({
                             )}
                         </div>
 
-                        <div className="flex items-center justify-between rounded-lg border px-4 py-3">
-                            <div className="flex items-center gap-3">
-                                <RotateCcw className="text-muted-foreground h-5 w-5" />
-                                <div>
-                                    <p className="text-sm font-medium">
-                                        Retorno de guía
-                                    </p>
-                                    <p className="text-muted-foreground text-xs">
-                                        Marca la encomienda para el flujo de
-                                        retorno si no se concreta la entrega.
-                                    </p>
+                        <div className="divide-y rounded-xl border">
+                            <div className="flex items-center justify-between px-4 py-3">
+                                <div className="flex items-center gap-3">
+                                    <RotateCcw className="text-muted-foreground h-5 w-5" />
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            Retorno de guía
+                                        </p>
+                                        <p className="text-muted-foreground text-xs">
+                                            Flujo de retorno si no se concreta
+                                            la entrega.
+                                        </p>
+                                    </div>
                                 </div>
+                                <Checkbox
+                                    checked={data.isReturn}
+                                    onCheckedChange={(v) =>
+                                        setData('isReturn', v === true)
+                                    }
+                                />
                             </div>
-                            <Checkbox
-                                checked={data.isReturn}
-                                onCheckedChange={(v) =>
-                                    setData('isReturn', v === true)
-                                }
-                            />
-                        </div>
 
-                        <div className="space-y-3 rounded-xl border p-4">
-                            <div className="flex items-center gap-3">
-                                <Truck className="text-muted-foreground h-5 w-5" />
-                                <div>
-                                    <h3 className="font-semibold">
-                                        Documentos de traslado
-                                    </h3>
-                                    <p className="text-muted-foreground text-xs">
-                                        Opcional. Su presencia (o un comprobante
-                                        distinto de Ticket) genera la guía de
-                                        remisión electrónica.
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
-                                        Documento (Ej. F001-123)
-                                    </Label>
-                                    <Input
-                                        value={draftDocumento}
-                                        onChange={(e) =>
-                                            setDraftDocumento(e.target.value)
+                            <div className="px-4 py-3">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <Truck className="text-muted-foreground h-5 w-5" />
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                Documentos de traslado
+                                            </p>
+                                            <p className="text-muted-foreground text-xs">
+                                                Opcional. Genera la guía de
+                                                remisión electrónica.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Checkbox
+                                        checked={docsTrasladoOpen}
+                                        onCheckedChange={(v) =>
+                                            handleDocsTrasladoToggle(v === true)
                                         }
                                     />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label className="text-muted-foreground text-xs">
-                                        RUC del emisor
-                                    </Label>
-                                    <Input
-                                        value={draftRuc}
-                                        onChange={(e) =>
-                                            setDraftRuc(e.target.value)
-                                        }
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                addDocTraslado();
-                                            }
-                                        }}
-                                    />
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={addDocTraslado}
-                                    className="self-end"
-                                >
-                                    Agregar documento
-                                </Button>
-                            </div>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tipo</TableHead>
-                                        <TableHead>Documento</TableHead>
-                                        <TableHead>RUC</TableHead>
-                                        <TableHead />
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {data.docsTraslado.map((d) => (
-                                        <TableRow key={d.key}>
-                                            <TableCell>{d.tipoDoc}</TableCell>
-                                            <TableCell>{d.documento}</TableCell>
-                                            <TableCell>{d.ruc}</TableCell>
-                                            <TableCell>
-                                                <IconActionButton
-                                                    icon={X}
-                                                    label="Quitar"
-                                                    variant="ghost"
-                                                    onClick={() =>
-                                                        removeDocTraslado(d.key)
+
+                                {docsTrasladoOpen && (
+                                    <div className="mt-3 space-y-3 border-t pt-3">
+                                        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                                            <div className="grid gap-1.5">
+                                                <Label className="text-muted-foreground text-xs">
+                                                    Documento (Ej. F001-123)
+                                                </Label>
+                                                <Input
+                                                    value={draftDocumento}
+                                                    onChange={(e) =>
+                                                        setDraftDocumento(
+                                                            e.target.value,
+                                                        )
                                                     }
                                                 />
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {data.docsTraslado.length === 0 && (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={4}
-                                                className="text-muted-foreground text-center"
+                                            </div>
+                                            <div className="grid gap-1.5">
+                                                <Label className="text-muted-foreground text-xs">
+                                                    RUC del emisor
+                                                </Label>
+                                                <Input
+                                                    value={draftRuc}
+                                                    onChange={(e) =>
+                                                        setDraftRuc(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            addDocTraslado();
+                                                        }
+                                                    }}
+                                                />
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={addDocTraslado}
+                                                className="self-end"
                                             >
-                                                Sin documentos agregados.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
+                                                Agregar documento
+                                            </Button>
+                                        </div>
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Tipo</TableHead>
+                                                    <TableHead>
+                                                        Documento
+                                                    </TableHead>
+                                                    <TableHead>RUC</TableHead>
+                                                    <TableHead />
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {data.docsTraslado.map((d) => (
+                                                    <TableRow key={d.key}>
+                                                        <TableCell>
+                                                            {d.tipoDoc}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {d.documento}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {d.ruc}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <IconActionButton
+                                                                icon={X}
+                                                                label="Quitar"
+                                                                variant="ghost"
+                                                                onClick={() =>
+                                                                    removeDocTraslado(
+                                                                        d.key,
+                                                                    )
+                                                                }
+                                                            />
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                                {data.docsTraslado.length ===
+                                                    0 && (
+                                                    <TableRow>
+                                                        <TableCell
+                                                            colSpan={4}
+                                                            className="text-muted-foreground text-center"
+                                                        >
+                                                            Sin documentos
+                                                            agregados.
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         <div className="grid gap-2">
