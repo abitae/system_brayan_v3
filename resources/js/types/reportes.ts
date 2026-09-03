@@ -1,0 +1,60 @@
+export type ReporteSucursal = {
+    id: number;
+    name: string;
+    code: string;
+};
+
+export type ContableRegistro = {
+    id: number;
+    origen: 'invoice' | 'note';
+    tipo_doc: string;
+    tipo_label: string;
+    numero: string;
+    fecha_emision: string;
+    fecha_emision_raw: string;
+    cliente_doc: string | null;
+    cliente_nombre: string | null;
+    encomienda_code: string | null;
+    sucursal: string | null;
+    forma_pago: string;
+    base: number;
+    igv: number;
+    total: number;
+    estado: string | null;
+    factor: number;
+    estado_sunat: string;
+    puede_anular: boolean;
+    cdr_code: string | null;
+};
+
+export type VentaLinea = {
+    document_key: string;
+    fecha_emision: string;
+    fecha_emision_raw: string;
+    tipo_doc: string;
+    tipo_doc_sunat: string;
+    serie: string;
+    numero: string;
+    cliente_tipo_doc: string | null;
+    cliente_numero: string | null;
+    cliente_nombre: string | null;
+    articulo: string;
+    cantidad: number;
+    exportacion: number;
+    base_gravada: number;
+    exonerada: number;
+    inafecta: number;
+    isc: number;
+    igv: number;
+    otros_tributos: number;
+    importe_total: number;
+    tipo_cambio: string;
+    ref_fecha: string;
+    ref_tipo: string;
+    ref_serie: string;
+    ref_numero: string;
+    fecha_proceso: string;
+    forma_pago: string;
+    codigo_estado_sunat: string;
+    descripcion_estado_sunat: string;
+};

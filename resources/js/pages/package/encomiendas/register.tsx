@@ -1,0 +1,1389 @@
+import { Head, useForm } from '@inertiajs/react';
+import { Package, Truck, User, UserCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
+import EncomiendaController from '@/actions/App/Http/Controllers/Package/EncomiendaController';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+} from '@/components/ui/input-otp';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { create as createEncomienda } from '@/routes/encomiendas';
+import type { Sucursal, SucursalConfiguration } from '@/types/configuration';
+import type { SunatMotivo } from '@/types/facturacion';
+import type { Customer } from '@/types/package';
+
+const TIPOS_DOCUMENTO = [
+    { value: '1', label: 'DNI' },
+    { value: '6', label: 'RUC' },
+    { value: '0', label: 'Otro' },
+];
+
+type PaqueteLine = {
+    key: string;
+    cantidad: number;
+    und_medida: string;
+    description: string;
+    peso: number;
+    amount: number;
+};
+
+type DocTrasladoLine = {
+    key: string;
+    tipoDoc: string;
+    documento: string;
+    ruc: string;
+};
+
+type Props = {
+    sucursalOrigen: Sucursal;
+    rutas: SucursalConfiguration[];
+    unidades: SunatMotivo[];
+    metodosPago: string[];
+};
+
+const STEPS = [
+    { id: 1, title: 'Remitente' },
+    { id: 2, title: 'Destinatario' },
+    { id: 3, title: 'Paquetes' },
+    { id: 4, title: 'Facturación' },
+    { id: 5, title: 'Documentos' },
+] as const;
+
+function detectTipoDoc(documento: string): string {
+    switch (documento.trim().charAt(0).toUpperCase()) {
+        case 'F':
+            return 'Factura';
+        case 'B':
+            return 'Boleta';
+        case 'T':
+            return 'Guía de Remisión';
+        case 'V':
+            return 'Guía de Transportista';
+        default:
+            return 'Otro documento';
+    }
+}
+
+function money(value: number) {
+    return `S/ ${value.toFixed(2)}`;
+}
+
+async function searchCustomer(
+    typeCode: string,
+    code: string,
+): Promise<Customer | null> {
+    const response = await fetch(
+        CustomerController.search.url({ query: { type_code: typeCode, code } }),
+        { headers: { Accept: 'application/json' } },
+    );
+    const json = await response.json();
+    return json.customer ?? null;
+}
+
+type CustomerSearchCardProps = {
+    icon: LucideIcon;
+    title: string;
+    description: string;
+    typeCode: string;
+    onTypeCodeChange: (value: string) => void;
+    code: string;
+    onCodeChange: (value: string) => void;
+    onSearch: () => void;
+    loading: boolean;
+    customer: Customer | null;
+    address: string;
+    onAddressChange: (value: string) => void;
+    phone: string;
+    onPhoneChange: (value: string) => void;
+    addressRequired?: boolean;
+};
+
+function CustomerSearchCard({
+    icon: Icon,
+    title,
+    description,
+    typeCode,
+    onTypeCodeChange,
+    code,
+    onCodeChange,
+    onSearch,
+    loading,
+    customer,
+    address,
+    onAddressChange,
+    phone,
+    onPhoneChange,
+    addressRequired,
+}: CustomerSearchCardProps) {
+    return (
+        <div className="rounded-xl border">
+            <div className="bg-muted/30 flex items-center gap-3 border-b px-4 py-3">
+                <Icon className="text-muted-foreground h-5 w-5" />
+                <div>
+                    <h3 className="font-semibold">{title}</h3>
+                    <p className="text-muted-foreground text-xs">
+                        {description}
+                    </p>
+                </div>
+            </div>
+            <div className="grid grid-cols-4 gap-4 p-4">
+                <div className="grid gap-2">
+                    <Label>Tipo</Label>
+                    <Select value={typeCode} onValueChange={onTypeCodeChange}>
+                        <SelectTrigger>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {TIPOS_DOCUMENTO.map((tipo) => (
+                                <SelectItem key={tipo.value} value={tipo.value}>
+                                    {tipo.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="col-span-3 grid gap-2">
+                    <Label>Número de documento</Label>
+                    <div className="flex gap-2">
+                        <Input
+                            value={code}
+                            onChange={(e) => onCodeChange(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    onSearch();
+                                }
+                            }}
+                            placeholder="Ingrese documento"
+                        />
+                        <Button
+                            type="button"
+                            onClick={onSearch}
+                            disabled={loading || !code}
+                        >
+                            {loading ? 'Buscando...' : 'Buscar'}
+                        </Button>
+                    </div>
+                </div>
+                {customer && (
+                    <>
+                        <div className="col-span-2 grid gap-2">
+                            <Label>Nombre / Razón social</Label>
+                            <Input value={customer.name} disabled />
+                        </div>
+                        <div className="col-span-2 grid gap-2">
+                            <Label>
+                                Dirección
+                                {addressRequired && (
+                                    <span className="text-red-600"> *</span>
+                                )}
+                            </Label>
+                            <Input
+                                value={address}
+                                onChange={(e) =>
+                                    onAddressChange(e.target.value)
+                                }
+                            />
+                        </div>
+                        <div className="col-span-2 grid gap-2">
+                            <Label>Teléfono</Label>
+                            <Input
+                                value={phone}
+                                onChange={(e) => onPhoneChange(e.target.value)}
+                            />
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export default function EncomiendaRegister({
+    sucursalOrigen,
+    rutas,
+    unidades,
+    metodosPago,
+}: Props) {
+    const [step, setStep] = useState(1);
+    const primeraRuta = rutas[0] ?? null;
+
+    const [remitente, setRemitente] = useState<Customer | null>(null);
+    const [remitenteTypeCode, setRemitenteTypeCode] = useState('1');
+    const [remitenteCode, setRemitenteCode] = useState('');
+    const [remitenteLoading, setRemitenteLoading] = useState(false);
+
+    const [destinatario, setDestinatario] = useState<Customer | null>(null);
+    const [destinatarioTypeCode, setDestinatarioTypeCode] = useState('1');
+    const [destinatarioCode, setDestinatarioCode] = useState('');
+    const [destinatarioLoading, setDestinatarioLoading] = useState(false);
+
+    const [facturacion, setFacturacion] = useState<Customer | null>(null);
+    const [facturacionTypeCode, setFacturacionTypeCode] = useState('1');
+    const [facturacionCode, setFacturacionCode] = useState('');
+    const [facturacionLoading, setFacturacionLoading] = useState(false);
+    const [facturacionSameAsRemitente, setFacturacionSameAsRemitente] =
+        useState(true);
+
+    const [confirmOpen, setConfirmOpen] = useState(false);
+
+    const { data, setData, post, processing, errors } = useForm({
+        remitente_id: null as number | null,
+        remitente_address: '',
+        remitente_phone: '',
+        destinatario_id: null as number | null,
+        destinatario_address: '',
+        destinatario_phone: '',
+        isHome: false,
+        isReturn: false,
+        sucursal_dest_id: primeraRuta
+            ? String(primeraRuta.sucursal_destino_id)
+            : '',
+        paquetes: [] as PaqueteLine[],
+        customer_fact_id: null as number | null,
+        customer_fact_address: '',
+        customer_fact_phone: '',
+        estado_pago: 'PAGADO',
+        tipo_comprobante: 'TICKET',
+        metodo_pago: 'Efectivo',
+        glosa: '',
+        observation: '',
+        docsTraslado: [] as DocTrasladoLine[],
+        partida_direccion: sucursalOrigen.address ?? '',
+        partida_ubigeo: sucursalOrigen.ubigeo ?? '',
+        llegada_direccion: primeraRuta?.destino?.address ?? '',
+        llegada_ubigeo: primeraRuta?.destino?.ubigeo ?? '',
+        pin1: '',
+        pin2: '',
+    });
+
+    const totalPaquetes = useMemo(
+        () => data.paquetes.reduce((sum, p) => sum + p.cantidad * p.amount, 0),
+        [data.paquetes],
+    );
+    const cantidadBultos = useMemo(
+        () => data.paquetes.reduce((sum, p) => sum + p.cantidad, 0),
+        [data.paquetes],
+    );
+
+    const isContraEntrega = data.estado_pago === 'CONTRA ENTREGA';
+    const tipoComprobanteEfectivo = isContraEntrega
+        ? 'TICKET'
+        : data.tipo_comprobante;
+    const willGenerateGuia =
+        tipoComprobanteEfectivo !== 'TICKET' || data.docsTraslado.length > 0;
+
+    function updateLlegada(
+        nextIsHome: boolean,
+        nextDestinatario: Customer | null,
+        nextSucursalDestId: string,
+    ) {
+        if (nextIsHome) {
+            setData((prev) => ({
+                ...prev,
+                llegada_direccion:
+                    nextDestinatario?.address ?? prev.destinatario_address,
+                llegada_ubigeo: nextDestinatario?.ubigeo ?? '',
+            }));
+            return;
+        }
+        const ruta = rutas.find(
+            (r) => String(r.sucursal_destino_id) === String(nextSucursalDestId),
+        );
+        setData((prev) => ({
+            ...prev,
+            llegada_direccion: ruta?.destino?.address ?? '',
+            llegada_ubigeo: ruta?.destino?.ubigeo ?? '',
+        }));
+    }
+
+    async function handleSearchRemitente() {
+        if (!remitenteCode) return;
+        setRemitenteLoading(true);
+        try {
+            const found = await searchCustomer(
+                remitenteTypeCode,
+                remitenteCode,
+            );
+            if (!found) {
+                toast.error(
+                    'El remitente no existe. Verifique el número de documento.',
+                );
+                setRemitente(null);
+                setData('remitente_id', null);
+                return;
+            }
+            setRemitente(found);
+            setData((prev) => ({
+                ...prev,
+                remitente_id: found.id,
+                remitente_address: found.address ?? '',
+                remitente_phone: found.phone ?? '',
+            }));
+            if (facturacionSameAsRemitente) {
+                setFacturacion(found);
+                setData((prev) => ({
+                    ...prev,
+                    customer_fact_id: found.id,
+                    customer_fact_address: found.address ?? '',
+                    customer_fact_phone: found.phone ?? '',
+                }));
+            }
+        } finally {
+            setRemitenteLoading(false);
+        }
+    }
+
+    async function handleSearchDestinatario() {
+        if (!destinatarioCode) return;
+        setDestinatarioLoading(true);
+        try {
+            const found = await searchCustomer(
+                destinatarioTypeCode,
+                destinatarioCode,
+            );
+            if (!found) {
+                toast.error(
+                    'El destinatario no existe. Verifique el número de documento.',
+                );
+                setDestinatario(null);
+                setData('destinatario_id', null);
+                return;
+            }
+            setDestinatario(found);
+            setData((prev) => ({
+                ...prev,
+                destinatario_id: found.id,
+                destinatario_address: found.address ?? '',
+                destinatario_phone: found.phone ?? '',
+            }));
+            if (data.isHome) {
+                updateLlegada(true, found, data.sucursal_dest_id);
+            }
+        } finally {
+            setDestinatarioLoading(false);
+        }
+    }
+
+    async function handleSearchFacturacion() {
+        if (!facturacionCode) return;
+        setFacturacionLoading(true);
+        try {
+            const found = await searchCustomer(
+                facturacionTypeCode,
+                facturacionCode,
+            );
+            if (!found) {
+                toast.error(
+                    'El cliente de facturación no existe. Verifique el número de documento.',
+                );
+                setFacturacion(null);
+                setData('customer_fact_id', null);
+                return;
+            }
+            setFacturacion(found);
+            setData((prev) => ({
+                ...prev,
+                customer_fact_id: found.id,
+                customer_fact_address: found.address ?? '',
+                customer_fact_phone: found.phone ?? '',
+            }));
+        } finally {
+            setFacturacionLoading(false);
+        }
+    }
+
+    function toggleFacturacionSameAsRemitente(checked: boolean) {
+        setFacturacionSameAsRemitente(checked);
+        if (checked && remitente) {
+            setFacturacion(remitente);
+            setData((prev) => ({
+                ...prev,
+                customer_fact_id: remitente.id,
+                customer_fact_address: remitente.address ?? '',
+                customer_fact_phone: remitente.phone ?? '',
+            }));
+        } else if (!checked) {
+            setFacturacion(null);
+            setFacturacionCode('');
+            setData((prev) => ({
+                ...prev,
+                customer_fact_id: null,
+                customer_fact_address: '',
+                customer_fact_phone: '',
+            }));
+        }
+    }
+
+    function handleIsHomeChange(checked: boolean) {
+        setData((prev) => ({ ...prev, isHome: checked }));
+        updateLlegada(checked, destinatario, data.sucursal_dest_id);
+    }
+
+    function handleSucursalDestChange(value: string) {
+        setData((prev) => ({ ...prev, sucursal_dest_id: value }));
+        if (!data.isHome) {
+            updateLlegada(false, destinatario, value);
+        }
+    }
+
+    const [draftCantidad, setDraftCantidad] = useState('1');
+    const [draftUnd, setDraftUnd] = useState(
+        unidades.find((u) => u.codigo === 'NIU')?.codigo ??
+            unidades[0]?.codigo ??
+            '',
+    );
+    const [draftDescripcion, setDraftDescripcion] = useState('');
+    const [draftPeso, setDraftPeso] = useState('');
+    const [draftAmount, setDraftAmount] = useState('');
+
+    function addPaquete() {
+        const cantidad = Number(draftCantidad);
+        const peso = Number(draftPeso);
+        const amount = Number(draftAmount);
+        if (
+            !draftDescripcion ||
+            !draftUnd ||
+            cantidad <= 0 ||
+            peso < 0 ||
+            amount <= 0
+        ) {
+            toast.error(
+                'Complete cantidad, unidad, descripción, peso y precio unitario.',
+            );
+            return;
+        }
+        setData('paquetes', [
+            ...data.paquetes,
+            {
+                key: crypto.randomUUID(),
+                cantidad,
+                und_medida: draftUnd,
+                description: draftDescripcion,
+                peso,
+                amount,
+            },
+        ]);
+        setDraftCantidad('1');
+        setDraftDescripcion('');
+        setDraftPeso('');
+        setDraftAmount('');
+    }
+
+    function removePaquete(key: string) {
+        setData(
+            'paquetes',
+            data.paquetes.filter((p) => p.key !== key),
+        );
+    }
+
+    function clearPaquetes() {
+        setData('paquetes', []);
+    }
+
+    const [draftDocumento, setDraftDocumento] = useState('');
+    const [draftRuc, setDraftRuc] = useState('');
+
+    function addDocTraslado() {
+        if (!draftDocumento || !draftRuc) {
+            toast.error('Ingrese el documento y el RUC del emisor.');
+            return;
+        }
+        setData('docsTraslado', [
+            ...data.docsTraslado,
+            {
+                key: crypto.randomUUID(),
+                tipoDoc: detectTipoDoc(draftDocumento),
+                documento: draftDocumento.toUpperCase(),
+                ruc: draftRuc,
+            },
+        ]);
+        setDraftDocumento('');
+        setDraftRuc('');
+    }
+
+    function removeDocTraslado(key: string) {
+        setData(
+            'docsTraslado',
+            data.docsTraslado.filter((d) => d.key !== key),
+        );
+    }
+
+    function goNext() {
+        if (step === 1) {
+            if (!remitente || !data.remitente_id) {
+                toast.error('Busque y confirme un remitente.');
+                return;
+            }
+        }
+        if (step === 2) {
+            if (!destinatario || !data.destinatario_id) {
+                toast.error('Busque y confirme un destinatario.');
+                return;
+            }
+            if (data.isHome && !data.destinatario_address) {
+                toast.error(
+                    'La entrega a domicilio requiere la dirección del destinatario.',
+                );
+                return;
+            }
+        }
+        if (step === 3) {
+            if (data.paquetes.length === 0) {
+                toast.error('Agregue al menos un paquete.');
+                return;
+            }
+        }
+        if (step === 4 && !isContraEntrega) {
+            if (!facturacion || !data.customer_fact_id) {
+                toast.error('Busque y confirme el cliente de facturación.');
+                return;
+            }
+            if (
+                data.tipo_comprobante === 'FACTURA' &&
+                facturacion.type_code !== '6'
+            ) {
+                toast.error(
+                    'Una Factura requiere un cliente de facturación con RUC.',
+                );
+                return;
+            }
+        }
+        setStep((s) => Math.min(s + 1, 5));
+    }
+
+    function goPrev() {
+        setStep((s) => Math.max(s - 1, 1));
+    }
+
+    function openConfirm() {
+        if (
+            willGenerateGuia &&
+            (!data.partida_direccion ||
+                !data.partida_ubigeo ||
+                !data.llegada_direccion ||
+                !data.llegada_ubigeo)
+        ) {
+            toast.error(
+                'Complete los puntos de partida y llegada para la guía de remisión.',
+            );
+            return;
+        }
+        if (data.isHome) {
+            setData((prev) => ({ ...prev, pin1: '123', pin2: '123' }));
+        } else {
+            setData((prev) => ({ ...prev, pin1: '', pin2: '' }));
+        }
+        setConfirmOpen(true);
+    }
+
+    function submit() {
+        if (!data.isHome) {
+            if (data.pin1.length !== 3 || data.pin2.length !== 3) {
+                toast.error('El PIN debe tener 3 dígitos.');
+                return;
+            }
+            if (data.pin1 !== data.pin2) {
+                toast.error('El PIN de confirmación no coincide.');
+                return;
+            }
+        }
+        post(EncomiendaController.store.url(), {
+            preserveScroll: true,
+            onError: () => toast.error('Verifique los datos ingresados.'),
+        });
+    }
+
+    if (rutas.length === 0) {
+        return (
+            <>
+                <Head title="Registrar encomienda" />
+                <div className="space-y-6 p-4">
+                    <Heading
+                        title="Registrar encomienda"
+                        description="Registro de una nueva encomienda de agencia a agencia o a domicilio."
+                    />
+                    <Alert variant="destructive">
+                        <AlertTitle>
+                            No hay rutas activas configuradas
+                        </AlertTitle>
+                        <AlertDescription>
+                            Configure al menos una ruta activa desde su sucursal
+                            en Configuración → Rutas antes de registrar
+                            encomiendas.
+                        </AlertDescription>
+                    </Alert>
+                </div>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <Head title="Registrar encomienda" />
+
+            <div className="max-w-5xl space-y-6 p-4">
+                <div className="flex items-center justify-between">
+                    <Heading
+                        title="Registrar encomienda"
+                        description={`Sucursal origen: ${sucursalOrigen.name} (${sucursalOrigen.code})`}
+                    />
+                    {data.paquetes.length > 0 && (
+                        <div className="bg-muted/30 flex gap-4 rounded-lg border px-4 py-2 text-right text-sm">
+                            <div>
+                                <p className="text-muted-foreground text-xs">
+                                    Bultos
+                                </p>
+                                <p className="font-bold">{cantidadBultos}</p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground text-xs">
+                                    Total
+                                </p>
+                                <p className="font-bold">
+                                    {money(totalPaquetes)}
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-2 rounded-lg border p-2 text-sm">
+                    {STEPS.map((s) => (
+                        <div
+                            key={s.id}
+                            className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 ${
+                                s.id === step
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'text-muted-foreground'
+                            }`}
+                        >
+                            <span className="font-semibold">{s.id}</span>
+                            <span>{s.title}</span>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid gap-2 rounded-lg border p-4">
+                    <Label>Sucursal destino</Label>
+                    <Select
+                        value={data.sucursal_dest_id}
+                        onValueChange={handleSucursalDestChange}
+                    >
+                        <SelectTrigger className="max-w-sm">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {rutas.map((ruta) => (
+                                <SelectItem
+                                    key={ruta.sucursal_destino_id}
+                                    value={String(ruta.sucursal_destino_id)}
+                                >
+                                    {ruta.destino?.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError message={errors.sucursal_dest_id} />
+                </div>
+
+                {step === 1 && (
+                    <CustomerSearchCard
+                        icon={User}
+                        title="Datos del remitente"
+                        description="Busque por documento (DNI/RUC)"
+                        typeCode={remitenteTypeCode}
+                        onTypeCodeChange={setRemitenteTypeCode}
+                        code={remitenteCode}
+                        onCodeChange={setRemitenteCode}
+                        onSearch={handleSearchRemitente}
+                        loading={remitenteLoading}
+                        customer={remitente}
+                        address={data.remitente_address}
+                        onAddressChange={(v) => setData('remitente_address', v)}
+                        phone={data.remitente_phone}
+                        onPhoneChange={(v) => setData('remitente_phone', v)}
+                    />
+                )}
+
+                {step === 2 && (
+                    <div className="space-y-4">
+                        <CustomerSearchCard
+                            icon={UserCheck}
+                            title="Datos del destinatario"
+                            description="Busque por documento (DNI/RUC)"
+                            typeCode={destinatarioTypeCode}
+                            onTypeCodeChange={setDestinatarioTypeCode}
+                            code={destinatarioCode}
+                            onCodeChange={setDestinatarioCode}
+                            onSearch={handleSearchDestinatario}
+                            loading={destinatarioLoading}
+                            customer={destinatario}
+                            address={data.destinatario_address}
+                            onAddressChange={(v) =>
+                                setData('destinatario_address', v)
+                            }
+                            phone={data.destinatario_phone}
+                            onPhoneChange={(v) =>
+                                setData('destinatario_phone', v)
+                            }
+                            addressRequired={data.isHome}
+                        />
+                        <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    Entrega a domicilio
+                                </p>
+                                <p className="text-muted-foreground text-xs">
+                                    Requiere la dirección del destinatario y usa
+                                    un PIN fijo de entrega.
+                                </p>
+                            </div>
+                            <Checkbox
+                                checked={data.isHome}
+                                onCheckedChange={(v) =>
+                                    handleIsHomeChange(v === true)
+                                }
+                            />
+                        </div>
+                        <InputError message={errors.destinatario_address} />
+                    </div>
+                )}
+
+                {step === 3 && (
+                    <div className="space-y-4">
+                        <div className="rounded-xl border p-4">
+                            <div className="mb-3 flex items-center gap-3">
+                                <Package className="text-muted-foreground h-5 w-5" />
+                                <h3 className="font-semibold">
+                                    Detalle de paquetes
+                                </h3>
+                            </div>
+                            <div className="grid grid-cols-6 gap-2">
+                                <Input
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    placeholder="Cantidad"
+                                    value={draftCantidad}
+                                    onChange={(e) =>
+                                        setDraftCantidad(e.target.value)
+                                    }
+                                />
+                                <Select
+                                    value={draftUnd}
+                                    onValueChange={setDraftUnd}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {unidades.map((u) => (
+                                            <SelectItem
+                                                key={u.codigo}
+                                                value={u.codigo}
+                                            >
+                                                {u.codigo} - {u.descripcion}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Input
+                                    className="col-span-2"
+                                    placeholder="Descripción"
+                                    value={draftDescripcion}
+                                    onChange={(e) =>
+                                        setDraftDescripcion(e.target.value)
+                                    }
+                                />
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Peso (KG)"
+                                    value={draftPeso}
+                                    onChange={(e) =>
+                                        setDraftPeso(e.target.value)
+                                    }
+                                />
+                                <Input
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    placeholder="P. Unit. S/"
+                                    value={draftAmount}
+                                    onChange={(e) =>
+                                        setDraftAmount(e.target.value)
+                                    }
+                                />
+                            </div>
+                            <div className="mt-2 flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={clearPaquetes}
+                                >
+                                    Limpiar
+                                </Button>
+                                <Button type="button" onClick={addPaquete}>
+                                    Agregar paquete
+                                </Button>
+                            </div>
+                        </div>
+
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Cantidad</TableHead>
+                                    <TableHead>Unidad</TableHead>
+                                    <TableHead>Descripción</TableHead>
+                                    <TableHead>Peso</TableHead>
+                                    <TableHead className="text-right">
+                                        P. Unit.
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        Subtotal
+                                    </TableHead>
+                                    <TableHead />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {data.paquetes.map((p) => (
+                                    <TableRow key={p.key}>
+                                        <TableCell>{p.cantidad}</TableCell>
+                                        <TableCell>{p.und_medida}</TableCell>
+                                        <TableCell>{p.description}</TableCell>
+                                        <TableCell>{p.peso} KG</TableCell>
+                                        <TableCell className="text-right">
+                                            {money(p.amount)}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {money(p.cantidad * p.amount)}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    removePaquete(p.key)
+                                                }
+                                            >
+                                                Quitar
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                                {data.paquetes.length === 0 && (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={7}
+                                            className="text-muted-foreground text-center"
+                                        >
+                                            No hay paquetes registrados.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        <InputError message={errors.paquetes} />
+                    </div>
+                )}
+
+                {step === 4 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-3">
+                            <div className="grid gap-2">
+                                <Label>Estado de pago</Label>
+                                <Select
+                                    value={data.estado_pago}
+                                    onValueChange={(v) =>
+                                        setData('estado_pago', v)
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="PAGADO">
+                                            Pagado
+                                        </SelectItem>
+                                        <SelectItem value="CONTRA ENTREGA">
+                                            Contra entrega
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {!isContraEntrega && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label>Tipo de comprobante</Label>
+                                        <Select
+                                            value={data.tipo_comprobante}
+                                            onValueChange={(v) =>
+                                                setData('tipo_comprobante', v)
+                                            }
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="TICKET">
+                                                    Ticket
+                                                </SelectItem>
+                                                <SelectItem value="BOLETA">
+                                                    Boleta
+                                                </SelectItem>
+                                                <SelectItem value="FACTURA">
+                                                    Factura
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label>Método de pago</Label>
+                                        <Select
+                                            value={data.metodo_pago}
+                                            onValueChange={(v) =>
+                                                setData('metodo_pago', v)
+                                            }
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {metodosPago.map((m) => (
+                                                    <SelectItem
+                                                        key={m}
+                                                        value={m}
+                                                    >
+                                                        {m}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        {isContraEntrega && (
+                            <Alert>
+                                <AlertTitle>Contra entrega</AlertTitle>
+                                <AlertDescription>
+                                    Se emitirá Ticket, método de pago Efectivo,
+                                    cliente de facturación = destinatario y tipo
+                                    de pago Crédito (cuenta por cobrar
+                                    pendiente). No se registrará ingreso en caja
+                                    hasta el cobro en la entrega.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+
+                        {!isContraEntrega && (
+                            <div className="space-y-3 rounded-lg border p-4">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-semibold">
+                                        Cliente de facturación
+                                    </p>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={facturacionSameAsRemitente}
+                                            onCheckedChange={(v) =>
+                                                toggleFacturacionSameAsRemitente(
+                                                    v === true,
+                                                )
+                                            }
+                                        />
+                                        Usar el remitente
+                                    </label>
+                                </div>
+                                {facturacionSameAsRemitente ? (
+                                    <p className="text-muted-foreground text-sm">
+                                        {facturacion
+                                            ? `${facturacion.name} · ${facturacion.code}`
+                                            : 'Sin remitente seleccionado.'}
+                                    </p>
+                                ) : (
+                                    <CustomerSearchCard
+                                        icon={UserCheck}
+                                        title="Cliente de facturación"
+                                        description="Busque por documento (DNI/RUC)"
+                                        typeCode={facturacionTypeCode}
+                                        onTypeCodeChange={
+                                            setFacturacionTypeCode
+                                        }
+                                        code={facturacionCode}
+                                        onCodeChange={setFacturacionCode}
+                                        onSearch={handleSearchFacturacion}
+                                        loading={facturacionLoading}
+                                        customer={facturacion}
+                                        address={data.customer_fact_address}
+                                        onAddressChange={(v) =>
+                                            setData('customer_fact_address', v)
+                                        }
+                                        phone={data.customer_fact_phone}
+                                        onPhoneChange={(v) =>
+                                            setData('customer_fact_phone', v)
+                                        }
+                                    />
+                                )}
+                                {data.tipo_comprobante === 'FACTURA' &&
+                                    facturacion &&
+                                    facturacion.type_code !== '6' && (
+                                        <p className="text-sm text-red-600 dark:text-red-400">
+                                            Una Factura requiere un cliente de
+                                            facturación con RUC.
+                                        </p>
+                                    )}
+                                <InputError message={errors.customer_fact_id} />
+                            </div>
+                        )}
+
+                        <div className="grid gap-2">
+                            <Label>Glosa</Label>
+                            <Input
+                                value={data.glosa}
+                                onChange={(e) =>
+                                    setData('glosa', e.target.value)
+                                }
+                            />
+                        </div>
+                    </div>
+                )}
+
+                {step === 5 && (
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    Retorno de guía
+                                </p>
+                                <p className="text-muted-foreground text-xs">
+                                    Marca la encomienda para el flujo de retorno
+                                    si no se concreta la entrega.
+                                </p>
+                            </div>
+                            <Checkbox
+                                checked={data.isReturn}
+                                onCheckedChange={(v) =>
+                                    setData('isReturn', v === true)
+                                }
+                            />
+                        </div>
+
+                        <div className="space-y-3 rounded-xl border p-4">
+                            <div className="flex items-center gap-3">
+                                <Truck className="text-muted-foreground h-5 w-5" />
+                                <div>
+                                    <h3 className="font-semibold">
+                                        Documentos de traslado
+                                    </h3>
+                                    <p className="text-muted-foreground text-xs">
+                                        Opcional. Su presencia (o un comprobante
+                                        distinto de Ticket) genera la guía de
+                                        remisión electrónica.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                                <Input
+                                    placeholder="Documento (Ej. F001-123)"
+                                    value={draftDocumento}
+                                    onChange={(e) =>
+                                        setDraftDocumento(e.target.value)
+                                    }
+                                />
+                                <Input
+                                    placeholder="RUC del emisor"
+                                    value={draftRuc}
+                                    onChange={(e) =>
+                                        setDraftRuc(e.target.value)
+                                    }
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={addDocTraslado}
+                                >
+                                    Agregar documento
+                                </Button>
+                            </div>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Tipo</TableHead>
+                                        <TableHead>Documento</TableHead>
+                                        <TableHead>RUC</TableHead>
+                                        <TableHead />
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {data.docsTraslado.map((d) => (
+                                        <TableRow key={d.key}>
+                                            <TableCell>{d.tipoDoc}</TableCell>
+                                            <TableCell>{d.documento}</TableCell>
+                                            <TableCell>{d.ruc}</TableCell>
+                                            <TableCell>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() =>
+                                                        removeDocTraslado(d.key)
+                                                    }
+                                                >
+                                                    Quitar
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                    {data.docsTraslado.length === 0 && (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={4}
+                                                className="text-muted-foreground text-center"
+                                            >
+                                                Sin documentos agregados.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
+
+                        {willGenerateGuia && (
+                            <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-2">
+                                <div className="space-y-3">
+                                    <p className="text-sm font-semibold">
+                                        Punto de partida
+                                    </p>
+                                    <div className="grid gap-2">
+                                        <Label>Dirección</Label>
+                                        <Input
+                                            value={data.partida_direccion}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'partida_direccion',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label>Ubigeo</Label>
+                                        <Input
+                                            value={data.partida_ubigeo}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'partida_ubigeo',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <p className="text-sm font-semibold">
+                                        Punto de llegada
+                                    </p>
+                                    <div className="grid gap-2">
+                                        <Label>Dirección</Label>
+                                        <Input
+                                            value={data.llegada_direccion}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'llegada_direccion',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label>Ubigeo</Label>
+                                        <Input
+                                            value={data.llegada_ubigeo}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'llegada_ubigeo',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid gap-2">
+                            <Label>Observaciones</Label>
+                            <Textarea
+                                rows={3}
+                                value={data.observation}
+                                onChange={(e) =>
+                                    setData('observation', e.target.value)
+                                }
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div className="flex justify-between">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={goPrev}
+                        disabled={step === 1}
+                    >
+                        Atrás
+                    </Button>
+                    {step < 5 ? (
+                        <Button type="button" onClick={goNext}>
+                            Siguiente
+                        </Button>
+                    ) : (
+                        <Button type="button" onClick={openConfirm}>
+                            Finalizar registro
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Confirmar registro</DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-3 text-sm">
+                        <p>
+                            <span className="text-muted-foreground">
+                                Remitente:
+                            </span>{' '}
+                            {remitente?.name}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Destinatario:
+                            </span>{' '}
+                            {destinatario?.name}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Bultos:
+                            </span>{' '}
+                            {cantidadBultos} ·{' '}
+                            <span className="text-muted-foreground">
+                                Total:
+                            </span>{' '}
+                            {money(totalPaquetes)}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Comprobante:
+                            </span>{' '}
+                            {tipoComprobanteEfectivo} ·{' '}
+                            <span className="text-muted-foreground">Pago:</span>{' '}
+                            {data.estado_pago}
+                        </p>
+
+                        {data.isHome ? (
+                            <Alert>
+                                <AlertDescription>
+                                    Envío a domicilio: se usará el PIN fijo de
+                                    entrega (123).
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid justify-items-center gap-2">
+                                    <Label>PIN</Label>
+                                    <InputOTP
+                                        maxLength={3}
+                                        value={data.pin1}
+                                        onChange={(v) => setData('pin1', v)}
+                                    >
+                                        <InputOTPGroup>
+                                            <InputOTPSlot index={0} />
+                                            <InputOTPSlot index={1} />
+                                            <InputOTPSlot index={2} />
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                </div>
+                                <div className="grid justify-items-center gap-2">
+                                    <Label>Confirmar PIN</Label>
+                                    <InputOTP
+                                        maxLength={3}
+                                        value={data.pin2}
+                                        onChange={(v) => setData('pin2', v)}
+                                    >
+                                        <InputOTPGroup>
+                                            <InputOTPSlot index={0} />
+                                            <InputOTPSlot index={1} />
+                                            <InputOTPSlot index={2} />
+                                        </InputOTPGroup>
+                                    </InputOTP>
+                                </div>
+                            </div>
+                        )}
+                        <InputError message={errors.pin1 ?? errors.pin2} />
+                    </div>
+
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setConfirmOpen(false)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={processing}
+                            onClick={submit}
+                        >
+                            Confirmar registro
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+EncomiendaRegister.layout = {
+    breadcrumbs: [{ title: 'Registrar encomienda', href: createEncomienda() }],
+};

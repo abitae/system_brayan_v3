@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Configuration\SubscriptionNotice;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -48,6 +49,26 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'subscriptionNotice' => $user ? $this->activeSubscriptionNotice() : null,
+        ];
+    }
+
+    /**
+     * @return array{id: int, fecha_vencimiento: string|null, is_activo: bool, is_close: bool}|null
+     */
+    private function activeSubscriptionNotice(): ?array
+    {
+        $notice = SubscriptionNotice::query()->where('is_activo', true)->where('is_close', false)->first();
+
+        if (! $notice) {
+            return null;
+        }
+
+        return [
+            'id' => $notice->id,
+            'fecha_vencimiento' => $notice->fecha_vencimiento?->format('d/m/Y'),
+            'is_activo' => $notice->is_activo,
+            'is_close' => $notice->is_close,
         ];
     }
 }

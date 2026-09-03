@@ -1,8 +1,5 @@
 {
-    "agents": [
-        "cursor",
-        "grok_build"
-    ],
+    "agents": ["cursor", "grok_build"],
     "cloud": false,
     "guidelines": true,
     "mcp": true,

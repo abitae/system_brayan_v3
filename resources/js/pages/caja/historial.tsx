@@ -12,6 +12,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { historial, index, show } from '@/routes/caja';
+import { caja as cajaPdf } from '@/routes/pdf';
 import type { Caja } from '@/types/caja';
 import type { Paginated } from '@/types/pagination';
 
@@ -94,15 +95,30 @@ export default function CajaHistorial({ cajas }: Props) {
                                         {formatMoney(caja.monto_cierre)}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={show(caja.id)}>
-                                                Ver detalle
-                                            </Link>
-                                        </Button>
+                                        <div className="flex flex-wrap justify-end gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <Link href={show(caja.id)}>
+                                                    Ver detalle
+                                                </Link>
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                asChild
+                                            >
+                                                <a
+                                                    href={cajaPdf(caja.id).url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    Imprimir
+                                                </a>
+                                            </Button>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}

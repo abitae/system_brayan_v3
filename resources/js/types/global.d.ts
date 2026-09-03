@@ -6,12 +6,20 @@ declare module 'react' {
     }
 }
 
+export type SubscriptionNotice = {
+    id: number;
+    fecha_vencimiento: string | null;
+    is_activo: boolean;
+    is_close: boolean;
+};
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            subscriptionNotice: SubscriptionNotice | null;
             [key: string]: unknown;
         };
     }

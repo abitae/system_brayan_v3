@@ -38,9 +38,9 @@ export default function NoteShow({ note }: Props) {
                 </div>
 
                 <p className="text-muted-foreground text-sm">
-                    El envío a SUNAT se habilitará en la fase de integración
-                    con Greenter. Esta nota queda registrada localmente en
-                    estado «Pendiente».
+                    El envío a SUNAT se habilitará en la fase de integración con
+                    Greenter. Esta nota queda registrada localmente en estado
+                    «Pendiente».
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -53,7 +53,8 @@ export default function NoteShow({ note }: Props) {
                         <CardContent className="text-sm">
                             <p>{note.client?.name}</p>
                             <p className="text-muted-foreground">
-                                {note.client?.type_code === '6' ? 'RUC' : 'DNI'} · {note.client?.code}
+                                {note.client?.type_code === '6' ? 'RUC' : 'DNI'}{' '}
+                                · {note.client?.code}
                             </p>
                         </CardContent>
                     </Card>
@@ -64,8 +65,10 @@ export default function NoteShow({ note }: Props) {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="text-sm">
-                            <p>{note.codMotivo} — {note.desMotivo}</p>
-                            <p className="font-medium text-foreground">
+                            <p>
+                                {note.codMotivo} — {note.desMotivo}
+                            </p>
+                            <p className="text-foreground font-medium">
                                 Total: {formatMoney(note.mtoImpVenta)}
                             </p>
                             <p className="text-muted-foreground">
@@ -95,17 +98,13 @@ export default function NoteShow({ note }: Props) {
                         <TableBody>
                             {(note.details ?? []).map((detail) => (
                                 <TableRow key={detail.id}>
-                                    <TableCell>
-                                        {detail.descripcion}
-                                    </TableCell>
+                                    <TableCell>{detail.descripcion}</TableCell>
                                     <TableCell>{detail.unidad}</TableCell>
                                     <TableCell className="text-right">
                                         {detail.cantidad}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        {formatMoney(
-                                            detail.mtoPrecioUnitario,
-                                        )}
+                                        {formatMoney(detail.mtoPrecioUnitario)}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {formatMoney(detail.mtoValorVenta)}

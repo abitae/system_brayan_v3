@@ -15,9 +15,16 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { create, index, searchInvoice } from '@/routes/facturacion/notes';
-import type { FacturacionSucursal, Invoice, SunatMotivo } from '@/types/facturacion';
+import type {
+    FacturacionSucursal,
+    Invoice,
+    SunatMotivo,
+} from '@/types/facturacion';
 
-type InvoiceOption = Pick<Invoice, 'id' | 'tipoDoc' | 'serie' | 'correlativo' | 'mtoImpVenta'> & {
+type InvoiceOption = Pick<
+    Invoice,
+    'id' | 'tipoDoc' | 'serie' | 'correlativo' | 'mtoImpVenta'
+> & {
     client?: { name: string };
 };
 
@@ -32,7 +39,9 @@ function tipoDocLabel(tipoDoc: string) {
 }
 
 export default function NoteCreate({ sucursales, motivos, invoice }: Props) {
-    const [selected, setSelected] = useState<InvoiceOption | Invoice | null>(invoice);
+    const [selected, setSelected] = useState<InvoiceOption | Invoice | null>(
+        invoice,
+    );
     const [search, setSearch] = useState('');
     const [results, setResults] = useState<InvoiceOption[]>([]);
     const [searching, setSearching] = useState(false);
@@ -71,13 +80,15 @@ export default function NoteCreate({ sucursales, motivos, invoice }: Props) {
                 <div className="space-y-3 rounded-lg border p-4">
                     <Label>Comprobante afectado</Label>
                     {selected ? (
-                        <div className="flex items-center justify-between rounded-md border bg-muted/40 p-3 text-sm">
+                        <div className="bg-muted/40 flex items-center justify-between rounded-md border p-3 text-sm">
                             <div>
                                 <p className="font-medium">
-                                    {tipoDocLabel(selected.tipoDoc)} {selected.serie}-{selected.correlativo}
+                                    {tipoDocLabel(selected.tipoDoc)}{' '}
+                                    {selected.serie}-{selected.correlativo}
                                 </p>
                                 <p className="text-muted-foreground">
-                                    {selected.client?.name ?? '—'} · Total S/ {Number(selected.mtoImpVenta).toFixed(2)}
+                                    {selected.client?.name ?? '—'} · Total S/{' '}
+                                    {Number(selected.mtoImpVenta).toFixed(2)}
                                 </p>
                             </div>
                             <Button
@@ -112,17 +123,25 @@ export default function NoteCreate({ sucursales, motivos, invoice }: Props) {
                                         type="button"
                                         key={option.id}
                                         onClick={() => setSelected(option)}
-                                        className="flex w-full items-center justify-between rounded-md border p-2 text-left text-sm hover:bg-muted/60"
+                                        className="hover:bg-muted/60 flex w-full items-center justify-between rounded-md border p-2 text-left text-sm"
                                     >
                                         <span>
-                                            {tipoDocLabel(option.tipoDoc)} {option.serie}-{option.correlativo} · {option.client?.name ?? '—'}
+                                            {tipoDocLabel(option.tipoDoc)}{' '}
+                                            {option.serie}-{option.correlativo}{' '}
+                                            · {option.client?.name ?? '—'}
                                         </span>
-                                        <span>S/ {Number(option.mtoImpVenta).toFixed(2)}</span>
+                                        <span>
+                                            S/{' '}
+                                            {Number(option.mtoImpVenta).toFixed(
+                                                2,
+                                            )}
+                                        </span>
                                     </button>
                                 ))}
                                 {results.length === 0 && (
                                     <p className="text-muted-foreground text-sm">
-                                        Busque el comprobante a anular por serie, correlativo o cliente.
+                                        Busque el comprobante a anular por
+                                        serie, correlativo o cliente.
                                     </p>
                                 )}
                             </div>
@@ -133,47 +152,75 @@ export default function NoteCreate({ sucursales, motivos, invoice }: Props) {
                 <Form
                     {...NoteController.store.form()}
                     options={{ preserveScroll: true }}
-                    onSuccess={() => toast.success('Nota de crédito emitida correctamente.')}
+                    onSuccess={() =>
+                        toast.success('Nota de crédito emitida correctamente.')
+                    }
                     className="space-y-4"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <input type="hidden" name="invoice_id" value={selected?.id ?? ''} />
+                            <input
+                                type="hidden"
+                                name="invoice_id"
+                                value={selected?.id ?? ''}
+                            />
                             <InputError message={errors.invoice_id} />
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="sucursal_id">Sucursal</Label>
-                                    <Select value={sucursalId} onValueChange={setSucursalId}>
+                                    <Label htmlFor="sucursal_id">
+                                        Sucursal
+                                    </Label>
+                                    <Select
+                                        value={sucursalId}
+                                        onValueChange={setSucursalId}
+                                    >
                                         <SelectTrigger id="sucursal_id">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {sucursales.map((sucursal) => (
-                                                <SelectItem key={sucursal.id} value={String(sucursal.id)}>
+                                                <SelectItem
+                                                    key={sucursal.id}
+                                                    value={String(sucursal.id)}
+                                                >
                                                     {sucursal.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <input type="hidden" name="sucursal_id" value={sucursalId} />
+                                    <input
+                                        type="hidden"
+                                        name="sucursal_id"
+                                        value={sucursalId}
+                                    />
                                     <InputError message={errors.sucursal_id} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="codMotivo">Motivo</Label>
-                                    <Select value={codMotivo} onValueChange={setCodMotivo}>
+                                    <Select
+                                        value={codMotivo}
+                                        onValueChange={setCodMotivo}
+                                    >
                                         <SelectTrigger id="codMotivo">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {motivos.map((motivo) => (
-                                                <SelectItem key={motivo.codigo} value={motivo.codigo}>
+                                                <SelectItem
+                                                    key={motivo.codigo}
+                                                    value={motivo.codigo}
+                                                >
                                                     {motivo.descripcion}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <input type="hidden" name="codMotivo" value={codMotivo} />
+                                    <input
+                                        type="hidden"
+                                        name="codMotivo"
+                                        value={codMotivo}
+                                    />
                                     <InputError message={errors.codMotivo} />
                                 </div>
                             </div>

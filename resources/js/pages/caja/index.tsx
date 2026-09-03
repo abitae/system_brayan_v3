@@ -32,6 +32,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { historial, index } from '@/routes/caja';
+import { caja as cajaPdf } from '@/routes/pdf';
 import type { Caja, CajaStats } from '@/types/caja';
 
 type Props = {
@@ -136,9 +137,7 @@ export default function CajaIndex({
             monto: Number(exit.monto_exit),
             created_at: exit.created_at,
         })),
-    ].sort((a, b) =>
-        (b.created_at ?? '').localeCompare(a.created_at ?? ''),
-    );
+    ].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
 
     return (
         <>
@@ -151,6 +150,15 @@ export default function CajaIndex({
                         description={`Caja abierta el ${new Date(caja.created_at ?? '').toLocaleString()}`}
                     />
                     <div className="flex gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={cajaPdf(caja.id).url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Imprimir reporte
+                            </a>
+                        </Button>
                         <Button variant="outline" asChild>
                             <Link href={historial()}>Historial</Link>
                         </Button>
@@ -206,14 +214,16 @@ export default function CajaIndex({
                     </Card>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-sm text-muted-foreground">
+                <div className="text-muted-foreground grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
                     <div className="rounded-lg border p-4">
-                        <p className="font-medium text-foreground">Ingresos</p>
+                        <p className="text-foreground font-medium">Ingresos</p>
                         <p>Efectivo: {formatMoney(stats.ingresos_efectivo)}</p>
-                        <p>Otros métodos: {formatMoney(stats.ingresos_otros)}</p>
+                        <p>
+                            Otros métodos: {formatMoney(stats.ingresos_otros)}
+                        </p>
                     </div>
                     <div className="rounded-lg border p-4">
-                        <p className="font-medium text-foreground">Egresos</p>
+                        <p className="text-foreground font-medium">Egresos</p>
                         <p>Efectivo: {formatMoney(stats.egresos_efectivo)}</p>
                         <p>Otros métodos: {formatMoney(stats.egresos_otros)}</p>
                     </div>
@@ -306,9 +316,7 @@ export default function CajaIndex({
                                         step="0.01"
                                         min="0.01"
                                     />
-                                    <InputError
-                                        message={errors.monto_entry}
-                                    />
+                                    <InputError message={errors.monto_entry} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="entry_tipo">Tipo</Label>
@@ -354,9 +362,7 @@ export default function CajaIndex({
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <InputError
-                                        message={errors.metodo_pago}
-                                    />
+                                    <InputError message={errors.metodo_pago} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="entry_description">
@@ -366,9 +372,7 @@ export default function CajaIndex({
                                         id="entry_description"
                                         name="description"
                                     />
-                                    <InputError
-                                        message={errors.description}
-                                    />
+                                    <InputError message={errors.description} />
                                 </div>
                                 <DialogFooter>
                                     <Button
@@ -456,9 +460,7 @@ export default function CajaIndex({
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <InputError
-                                        message={errors.metodo_pago}
-                                    />
+                                    <InputError message={errors.metodo_pago} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="exit_description">
@@ -468,9 +470,7 @@ export default function CajaIndex({
                                         id="exit_description"
                                         name="description"
                                     />
-                                    <InputError
-                                        message={errors.description}
-                                    />
+                                    <InputError message={errors.description} />
                                 </div>
                                 <DialogFooter>
                                     <Button
@@ -496,8 +496,8 @@ export default function CajaIndex({
                         <DialogTitle>Cerrar caja</DialogTitle>
                     </DialogHeader>
                     <p className="text-muted-foreground text-sm">
-                        Monto esperado en efectivo (apertura + ingresos
-                        efectivo − egresos efectivo):{' '}
+                        Monto esperado en efectivo (apertura + ingresos efectivo
+                        − egresos efectivo):{' '}
                         <span className="text-foreground font-medium">
                             {formatMoney(stats.saldo_efectivo)}
                         </span>
@@ -522,9 +522,7 @@ export default function CajaIndex({
                                         min="0"
                                         defaultValue={stats.saldo_efectivo}
                                     />
-                                    <InputError
-                                        message={errors.monto_cierre}
-                                    />
+                                    <InputError message={errors.monto_cierre} />
                                 </div>
                                 <DialogFooter>
                                     <Button

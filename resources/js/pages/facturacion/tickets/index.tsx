@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { index } from '@/routes/facturacion/tickets';
+import { ticket as ticketPdf } from '@/routes/pdf';
 import type { Ticket } from '@/types/facturacion';
 import type { Paginated } from '@/types/pagination';
 
@@ -80,6 +81,9 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                 <TableHead className="text-right">
                                     Total
                                 </TableHead>
+                                <TableHead className="text-right">
+                                    Imprimir
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -88,9 +92,7 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                     <TableCell>
                                         {ticket.serie}-{ticket.correlativo}
                                     </TableCell>
-                                    <TableCell>
-                                        {ticket.fechaEmision}
-                                    </TableCell>
+                                    <TableCell>{ticket.fechaEmision}</TableCell>
                                     <TableCell>
                                         {ticket.client?.name ?? '—'}
                                     </TableCell>
@@ -100,12 +102,52 @@ export default function TicketsIndex({ tickets, filters }: Props) {
                                     <TableCell className="text-right">
                                         {formatMoney(ticket.mtoImpVenta)}
                                     </TableCell>
+                                    <TableCell className="text-right">
+                                        <div className="flex justify-end gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <a
+                                                    href={
+                                                        ticketPdf({
+                                                            ticket: ticket.id,
+                                                            formato: '80mm',
+                                                        }).url
+                                                    }
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    80mm
+                                                </a>
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <a
+                                                    href={
+                                                        ticketPdf({
+                                                            ticket: ticket.id,
+                                                            formato: 'a4',
+                                                        }).url
+                                                    }
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    A4
+                                                </a>
+                                            </Button>
+                                        </div>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                             {tickets.data.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={5}
+                                        colSpan={6}
                                         className="text-muted-foreground text-center"
                                     >
                                         No hay tickets registrados todavía.

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Facturacion;
 
 use App\Models\Configuration\Sucursal;
 use App\Models\Package\Customer;
+use App\Models\Package\Encomienda;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,7 @@ class StoreInvoiceRequest extends FormRequest
         return [
             'client_id' => ['required', 'integer', Rule::exists(Customer::class, 'id')],
             'sucursal_id' => ['required', 'integer', Rule::exists(Sucursal::class, 'id')],
+            'encomienda_id' => ['nullable', 'integer', Rule::exists(Encomienda::class, 'id')],
             'tipoDoc' => ['required', 'string', Rule::in(['01', '03'])],
             'tipoOperacion' => ['required', 'string', Rule::in(['0101', '1001'])],
             'formaPago_tipo' => ['required', 'string', Rule::in(['Contado', 'Credito'])],

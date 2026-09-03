@@ -2,30 +2,70 @@
 
 namespace App\Http\Controllers\Facturacion;
 
+use App\Exports\InvoiceExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Facturacion\StoreInvoiceRequest;
 use App\Models\Configuration\Sucursal;
 use App\Models\Facturacion\Invoice;
 use App\Models\Facturacion\SunatUnidadMedida;
 use App\Models\Package\Customer;
+use App\Models\Package\Encomienda;
 use App\Services\InvoiceEmissionService;
+use App\Services\SunatIntegrationService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class InvoiceController extends Controller
 {
     public function index(Request $request): Response
     {
+        $invoices = $this->filteredQuery($request)->latest('id')->paginate(10)->withQueryString();
+
+        return Inertia::render('facturacion/comprobantes/index', [
+            'invoices' => $invoices,
+            'filters' => [
+                'search' => (string) $request->query('search', ''),
+                'fecha' => (string) $request->query('fecha', ''),
+                'forma_pago' => (string) $request->query('forma_pago', ''),
+            ],
+        ]);
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        $invoices = $this->filteredQuery($request)->latest('id')->get();
+
+        return Excel::download(
+            new InvoiceExport(
+                $invoices,
+                round($invoices->sum('mtoOperGravadas'), 2),
+                round($invoices->sum('mtoIGV'), 2),
+                round($invoices->sum('mtoImpVenta'), 2),
+            ),
+            'reporte-comprobantes-'.now()->format('Ymd_His').'.xlsx',
+        );
+    }
+
+    /**
+     * @return Builder<Invoice>
+     */
+    private function filteredQuery(Request $request): Builder
+    {
         $search = (string) $request->query('search', '');
         $fecha = (string) $request->query('fecha', '');
         $formaPago = (string) $request->query('forma_pago', '');
 
-        $invoices = Invoice::query()
-            ->with('client')
+        return Invoice::query()
+            ->with(['client', 'encomienda'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('serie', 'like', "%{$search}%")
@@ -34,24 +74,38 @@ class InvoiceController extends Controller
                 });
             })
             ->when($fecha !== '', fn ($query) => $query->whereDate('fechaEmision', $fecha))
-            ->when($formaPago !== '', fn ($query) => $query->where('formaPago_tipo', $formaPago))
-            ->latest('id')
-            ->paginate(10)
-            ->withQueryString();
-
-        return Inertia::render('facturacion/comprobantes/index', [
-            'invoices' => $invoices,
-            'filters' => ['search' => $search, 'fecha' => $fecha, 'forma_pago' => $formaPago],
-        ]);
+            ->when($formaPago !== '', fn ($query) => $query->where('formaPago_tipo', $formaPago));
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        $encomienda = null;
+        $encomiendaId = $request->query('encomienda_id');
+
+        if ($encomiendaId) {
+            $encomienda = Encomienda::query()
+                ->with(['facturacion', 'paquetes'])
+                ->whereNull('doc_factura')
+                ->find((int) $encomiendaId);
+        }
+
         return Inertia::render('facturacion/comprobantes/create', [
             'sucursales' => Sucursal::query()->where('isActive', true)->orderBy('name')->get([
                 'id', 'name', 'serieFactura', 'serieBoleta',
             ]),
             'unidades' => SunatUnidadMedida::query()->orderBy('codigo')->get(),
+            'prefillEncomienda' => $encomienda ? [
+                'id' => $encomienda->id,
+                'code' => $encomienda->code,
+                'sucursal_id' => $encomienda->sucursal_id,
+                'client' => $encomienda->facturacion,
+                'lines' => $encomienda->paquetes->map(fn ($paquete) => [
+                    'descripcion' => $paquete->description,
+                    'unidad' => $paquete->und_medida,
+                    'cantidad' => (float) $paquete->cantidad,
+                    'mtoPrecioUnitario' => (float) $paquete->amount,
+                ])->values(),
+            ] : null,
         ]);
     }
 
@@ -59,9 +113,11 @@ class InvoiceController extends Controller
     {
         $client = Customer::query()->findOrFail((int) $request->validated('client_id'));
         $sucursal = Sucursal::query()->findOrFail((int) $request->validated('sucursal_id'));
+        $encomiendaId = $request->validated('encomienda_id');
+        $encomienda = $encomiendaId ? Encomienda::query()->find((int) $encomiendaId) : null;
 
         try {
-            $service->emitInvoice(
+            $invoice = $service->emitInvoice(
                 client: $client,
                 sucursal: $sucursal,
                 tipoDoc: $request->validated('tipoDoc'),
@@ -69,12 +125,17 @@ class InvoiceController extends Controller
                 lines: $request->validated('lines'),
                 formaPagoTipo: $request->validated('formaPago_tipo'),
                 tipoMoneda: $request->validated('tipoMoneda'),
+                encomienda: $encomienda,
                 observacion: $request->validated('observacion'),
                 docAdjunto: $request->validated('docAdjunto'),
                 docAdjuntoType: $request->validated('docAdjunto_type'),
             );
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['tipoOperacion' => $e->getMessage()]);
+        }
+
+        if ($encomienda) {
+            $encomienda->update(['doc_factura' => $invoice->id]);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Comprobante emitido correctamente.']);
@@ -88,6 +149,75 @@ class InvoiceController extends Controller
 
         return Inertia::render('facturacion/comprobantes/show', [
             'invoice' => $invoice,
+        ]);
+    }
+
+    public function send(Invoice $invoice, SunatIntegrationService $sunat): RedirectResponse
+    {
+        $result = $sunat->sendInvoice($invoice);
+
+        Inertia::flash('toast', $result['success']
+            ? ['type' => 'success', 'message' => 'Comprobante enviado a SUNAT: '.($result['cdr']['description'] ?? 'aceptado.')]
+            : ['type' => 'error', 'message' => $result['error']['message'] ?? 'Error al enviar el comprobante a SUNAT.']);
+
+        return back();
+    }
+
+    public function sendBatch(Request $request, SunatIntegrationService $sunat): RedirectResponse
+    {
+        $desde = (string) $request->query('desde', '');
+        $hasta = (string) $request->query('hasta', '');
+
+        $invoices = Invoice::query()
+            ->whereNull('xml_path')
+            ->when($desde !== '' && $hasta !== '', fn ($q) => $q->whereBetween('fechaEmision', ["{$desde} 00:00:00", "{$hasta} 23:59:59"]))
+            ->get();
+
+        $enviados = 0;
+        $errores = 0;
+        foreach ($invoices as $invoice) {
+            $result = $sunat->sendInvoice($invoice);
+            $result['success'] ? $enviados++ : $errores++;
+        }
+
+        Inertia::flash('toast', ['type' => $errores > 0 ? 'error' : 'success', 'message' => "Enviados: {$enviados}. Con error: {$errores}."]);
+
+        return back();
+    }
+
+    public function downloadXml(Invoice $invoice): mixed
+    {
+        if (! $invoice->xml_path || ! Storage::disk('local')->exists($invoice->xml_path)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'El XML aún no ha sido generado.']);
+
+            return back();
+        }
+
+        return Storage::disk('local')->download($invoice->xml_path, "{$invoice->serie}-{$invoice->correlativo}.xml");
+    }
+
+    public function downloadCdr(Invoice $invoice): mixed
+    {
+        if (! $invoice->cdr_path || ! Storage::disk('local')->exists($invoice->cdr_path)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'El CDR aún no ha sido recibido de SUNAT.']);
+
+            return back();
+        }
+
+        return Storage::disk('local')->download($invoice->cdr_path, "R-{$invoice->serie}-{$invoice->correlativo}.zip");
+    }
+
+    public function status(Invoice $invoice): JsonResponse
+    {
+        return response()->json([
+            'cdr_code' => $invoice->cdr_code,
+            'cdr_description' => $invoice->cdr_description,
+            'cdr_note' => $invoice->cdr_note,
+            'errorCode' => $invoice->errorCode,
+            'errorMessage' => $invoice->errorMessage,
+            'estado' => $invoice->estado,
+            'xml_path' => $invoice->xml_path,
+            'cdr_path' => $invoice->cdr_path,
         ]);
     }
 }

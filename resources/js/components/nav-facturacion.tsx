@@ -6,6 +6,7 @@ import {
     Receipt,
     ReceiptText,
     Truck,
+    XCircle,
 } from 'lucide-react';
 import {
     Collapsible,
@@ -23,10 +24,20 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { create as createInvoice, index as indexInvoices } from '@/routes/facturacion/invoices';
-import { create as createNote, index as indexNotes } from '@/routes/facturacion/notes';
-import { create as createDespatche, index as indexDespatches } from '@/routes/facturacion/despatches';
+import {
+    create as createInvoice,
+    index as indexInvoices,
+} from '@/routes/facturacion/invoices';
+import {
+    create as createNote,
+    index as indexNotes,
+} from '@/routes/facturacion/notes';
+import {
+    create as createDespatche,
+    index as indexDespatches,
+} from '@/routes/facturacion/despatches';
 import { index as indexTickets } from '@/routes/facturacion/tickets';
+import { index as indexVoid } from '@/routes/facturacion/void';
 import type { NavItem } from '@/types';
 
 export function NavFacturacion() {
@@ -76,6 +87,12 @@ export function NavFacturacion() {
             href: createDespatche(),
             icon: FilePlus,
             permission: 'facturacion.despache',
+        },
+        {
+            title: 'Anulaciones',
+            href: indexVoid(),
+            icon: XCircle,
+            permission: 'facturacion.anular',
         },
     ];
 

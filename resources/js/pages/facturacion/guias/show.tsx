@@ -69,7 +69,8 @@ export default function DespatcheShow({ despatche }: Props) {
                                 {despatche.chofer_apellidos}
                             </p>
                             <p className="text-muted-foreground">
-                                Doc: {despatche.chofer_nroDoc ?? '—'} · Licencia: {despatche.chofer_licencia ?? '—'}
+                                Doc: {despatche.chofer_nroDoc ?? '—'} ·
+                                Licencia: {despatche.chofer_licencia ?? '—'}
                             </p>
                         </CardContent>
                     </Card>

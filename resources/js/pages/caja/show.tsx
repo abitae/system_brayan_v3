@@ -12,6 +12,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { historial, index } from '@/routes/caja';
+import { caja as cajaPdf } from '@/routes/pdf';
 import type { Caja, CajaStats } from '@/types/caja';
 
 type Props = {
@@ -59,9 +60,20 @@ export default function CajaShow({ caja, stats }: Props) {
                                 : 'Caja cerrada.'
                         }
                     />
-                    <Button variant="outline" asChild>
-                        <Link href={historial()}>Volver al historial</Link>
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={cajaPdf(caja.id).url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Imprimir reporte
+                            </a>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={historial()}>Volver al historial</Link>
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -113,15 +125,17 @@ export default function CajaShow({ caja, stats }: Props) {
                     </Card>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 text-sm text-muted-foreground md:grid-cols-2">
+                <div className="text-muted-foreground grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
                     <div className="rounded-lg border p-4">
-                        <p className="font-medium text-foreground">Ingresos</p>
+                        <p className="text-foreground font-medium">Ingresos</p>
                         <p>Efectivo: {formatMoney(stats.ingresos_efectivo)}</p>
-                        <p>Otros métodos: {formatMoney(stats.ingresos_otros)}</p>
+                        <p>
+                            Otros métodos: {formatMoney(stats.ingresos_otros)}
+                        </p>
                         <p>Total: {formatMoney(stats.ingresos_total)}</p>
                     </div>
                     <div className="rounded-lg border p-4">
-                        <p className="font-medium text-foreground">Egresos</p>
+                        <p className="text-foreground font-medium">Egresos</p>
                         <p>Efectivo: {formatMoney(stats.egresos_efectivo)}</p>
                         <p>Otros métodos: {formatMoney(stats.egresos_otros)}</p>
                         <p>Total: {formatMoney(stats.egresos_total)}</p>

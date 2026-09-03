@@ -40,6 +40,16 @@ export type Ticket = {
 
 export type InvoiceLegend = { code: string; value: string };
 
+export type SunatEstado = {
+    cdr_code: string | null;
+    cdr_description: string | null;
+    cdr_note: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    xml_path: string | null;
+    cdr_path: string | null;
+};
+
 export type Invoice = {
     id: number;
     encomienda_id: number | null;
@@ -66,6 +76,15 @@ export type Invoice = {
     observacion: string | null;
     legends: InvoiceLegend[] | null;
     estado: string | null;
+    xml_path: string | null;
+    cdr_path: string | null;
+    cdr_code: string | null;
+    cdr_description: string | null;
+    cdr_note: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    baja_ticket: string | null;
+    baja_motivo: string | null;
     client?: Customer;
     details?: ComprobanteDetail[];
 };
@@ -90,6 +109,13 @@ export type Note = {
     mtoImpVenta: string;
     monto_letras: string;
     estado: string | null;
+    xml_path: string | null;
+    cdr_path: string | null;
+    cdr_code: string | null;
+    cdr_description: string | null;
+    cdr_note: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
     client?: Customer;
     details?: ComprobanteDetail[];
 };
@@ -119,6 +145,14 @@ export type Despatche = {
     valorVenta: string | null;
     mtoImpVenta: string | null;
     estado: string | null;
+    ticket: string | null;
+    xml_path: string | null;
+    cdr_path: string | null;
+    cdr_code: string | null;
+    cdr_description: string | null;
+    cdr_note: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
     remitente?: Customer;
     destinatario?: Customer;
     details?: ComprobanteDetail[];
@@ -151,6 +185,14 @@ export type EncomiendaForDespatche = {
     destinatario: Customer;
     transportista: Transportista | null;
     vehiculo: Vehiculo | null;
-    sucursal_remitente: { id: number; ubigeo: string | null; address: string } | null;
-    sucursal_destinatario: { id: number; ubigeo: string | null; address: string } | null;
+    sucursal_remitente: {
+        id: number;
+        ubigeo: string | null;
+        address: string;
+    } | null;
+    sucursal_destinatario: {
+        id: number;
+        ubigeo: string | null;
+        address: string;
+    } | null;
 };

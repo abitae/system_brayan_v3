@@ -36,6 +36,7 @@ class PermissionSeeder extends Seeder
             'package.home',
             'package.return',
             'package.manifiesto',
+            'package.cobrar',
             'message.frontend',
             'reclamaciones.frontend',
             'facturacion.ticket',
@@ -44,6 +45,8 @@ class PermissionSeeder extends Seeder
             'facturacion.note',
             'facturacion.create-invoice',
             'facturacion.create-note',
+            'facturacion.sunat',
+            'facturacion.anular',
             'tutorial.video',
         ];
 
@@ -70,6 +73,7 @@ class PermissionSeeder extends Seeder
             'package.home',
             'package.return',
             'package.manifiesto',
+            'package.cobrar',
             'message.frontend',
             'reclamaciones.frontend',
             'facturacion.ticket',
@@ -78,6 +82,8 @@ class PermissionSeeder extends Seeder
             'facturacion.note',
             'facturacion.create-invoice',
             'facturacion.create-note',
+            'facturacion.sunat',
+            'facturacion.anular',
             'tutorial.video',
         ];
 

@@ -1,10 +1,20 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Users, Wallet } from 'lucide-react';
+import {
+    BookOpen,
+    FolderGit2,
+    GraduationCap,
+    LayoutGrid,
+    Users,
+    Wallet,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavConfiguration } from '@/components/nav-configuration';
 import { NavFacturacion } from '@/components/nav-facturacion';
 import { NavFooter } from '@/components/nav-footer';
+import { NavFrontend } from '@/components/nav-frontend';
 import { NavMain } from '@/components/nav-main';
+import { NavPackage } from '@/components/nav-package';
+import { NavReportes } from '@/components/nav-reportes';
 import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
@@ -15,7 +25,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { dashboard, tutoriales } from '@/routes';
 import { index as indexCaja } from '@/routes/caja';
 import { index as indexClientes } from '@/routes/clientes';
 import type { NavItem } from '@/types';
@@ -55,7 +65,15 @@ export function AppSidebar() {
             icon: Wallet,
             permission: 'caja.index',
         },
-    ].filter((item) => !item.permission || permissions.includes(item.permission));
+        {
+            title: 'Tutoriales',
+            href: tutoriales(),
+            icon: GraduationCap,
+            permission: 'tutorial.video',
+        },
+    ].filter(
+        (item) => !item.permission || permissions.includes(item.permission),
+    );
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -73,7 +91,10 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <NavPackage />
                 <NavFacturacion />
+                <NavFrontend />
+                <NavReportes />
                 <NavConfiguration />
             </SidebarContent>
 

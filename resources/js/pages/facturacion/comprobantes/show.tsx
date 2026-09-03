@@ -40,7 +40,11 @@ export default function InvoiceShow({ invoice }: Props) {
                     />
                     <div className="flex gap-2">
                         <Button variant="outline" asChild>
-                            <Link href={createNote({ query: { invoice: invoice.id } })}>
+                            <Link
+                                href={createNote({
+                                    query: { invoice: invoice.id },
+                                })}
+                            >
                                 Emitir nota de crédito
                             </Link>
                         </Button>
@@ -52,8 +56,8 @@ export default function InvoiceShow({ invoice }: Props) {
 
                 <p className="text-muted-foreground text-sm">
                     El envío a SUNAT (generación de XML, CDR) se habilitará en
-                    la fase de integración con Greenter. Este comprobante
-                    queda registrado localmente en estado «Pendiente».
+                    la fase de integración con Greenter. Este comprobante queda
+                    registrado localmente en estado «Pendiente».
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -85,7 +89,7 @@ export default function InvoiceShow({ invoice }: Props) {
                                 {formatMoney(invoice.mtoOperGravadas)}
                             </p>
                             <p>IGV: {formatMoney(invoice.mtoIGV)}</p>
-                            <p className="font-medium text-foreground">
+                            <p className="text-foreground font-medium">
                                 Total: {formatMoney(invoice.mtoImpVenta)}
                             </p>
                             {invoice.setMount && (
@@ -124,17 +128,13 @@ export default function InvoiceShow({ invoice }: Props) {
                         <TableBody>
                             {(invoice.details ?? []).map((detail) => (
                                 <TableRow key={detail.id}>
-                                    <TableCell>
-                                        {detail.descripcion}
-                                    </TableCell>
+                                    <TableCell>{detail.descripcion}</TableCell>
                                     <TableCell>{detail.unidad}</TableCell>
                                     <TableCell className="text-right">
                                         {detail.cantidad}
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        {formatMoney(
-                                            detail.mtoPrecioUnitario,
-                                        )}
+                                        {formatMoney(detail.mtoPrecioUnitario)}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {formatMoney(detail.igv)}

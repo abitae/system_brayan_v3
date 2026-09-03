@@ -228,9 +228,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                             <Button
                                                 size="sm"
                                                 variant="outline"
-                                                onClick={() =>
-                                                    toggle(customer)
-                                                }
+                                                onClick={() => toggle(customer)}
                                             >
                                                 {customer.isActive
                                                     ? 'Desactivar'
@@ -277,9 +275,9 @@ export default function CustomersIndex({ customers, filters }: Props) {
                     {!editing && !manualMode && (
                         <div className="space-y-4">
                             <p className="text-muted-foreground text-sm">
-                                Busque el documento del cliente. Si existe en
-                                el sistema o en el servicio de consulta
-                                externo, se registrará automáticamente.
+                                Busque el documento del cliente. Si existe en el
+                                sistema o en el servicio de consulta externo, se
+                                registrará automáticamente.
                             </p>
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="grid gap-2">
@@ -342,9 +340,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                     disabled={lookupLoading || !lookupCode}
                                     onClick={handleLookup}
                                 >
-                                    {lookupLoading
-                                        ? 'Buscando...'
-                                        : 'Buscar'}
+                                    {lookupLoading ? 'Buscando...' : 'Buscar'}
                                 </Button>
                             </DialogFooter>
                         </div>
@@ -382,9 +378,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                                     {TIPOS_DOCUMENTO.map(
                                                         (tipo) => (
                                                             <SelectItem
-                                                                key={
-                                                                    tipo.value
-                                                                }
+                                                                key={tipo.value}
                                                                 value={
                                                                     tipo.value
                                                                 }
@@ -411,9 +405,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                                     prefill?.code
                                                 }
                                             />
-                                            <InputError
-                                                message={errors.code}
-                                            />
+                                            <InputError message={errors.code} />
                                         </div>
                                         <div className="col-span-3 grid gap-2">
                                             <Label htmlFor="name">
@@ -424,9 +416,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                                 name="name"
                                                 defaultValue={editing?.name}
                                             />
-                                            <InputError
-                                                message={errors.name}
-                                            />
+                                            <InputError message={errors.name} />
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="phone">
@@ -444,9 +434,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                             />
                                         </div>
                                         <div className="col-span-2 grid gap-2">
-                                            <Label htmlFor="email">
-                                                Email
-                                            </Label>
+                                            <Label htmlFor="email">Email</Label>
                                             <Input
                                                 id="email"
                                                 name="email"
@@ -483,8 +471,7 @@ export default function CustomersIndex({ customers, filters }: Props) {
                                                 id="ubigeo"
                                                 name="ubigeo"
                                                 defaultValue={
-                                                    editing?.ubigeo ??
-                                                    undefined
+                                                    editing?.ubigeo ?? undefined
                                                 }
                                             />
                                             <InputError
