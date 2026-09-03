@@ -56,6 +56,7 @@ use Illuminate\Support\Carbon;
  * @property int $pin
  * @property bool $isTransbordo
  * @property bool $isHome
+ * @property bool $isPickupHome
  * @property bool $isReturn
  * @property bool $isActive
  * @property Carbon|null $created_at
@@ -74,7 +75,7 @@ use Illuminate\Support\Carbon;
     'fecha_creacion', 'fecha_envio', 'fecha_recepcion', 'fecha_entrega', 'fecha_retorno',
     'estado_pago', 'tipo_pago', 'metodo_pago', 'tipo_comprobante', 'estado_credito',
     'docsTraslado', 'glosa', 'observation', 'estado_encomienda', 'pin', 'isTransbordo',
-    'isHome', 'isReturn', 'isActive',
+    'isHome', 'isPickupHome', 'isReturn', 'isActive',
 ])]
 #[Hidden(['pin'])]
 class Encomienda extends Model
@@ -90,6 +91,7 @@ class Encomienda extends Model
             'fecha_retorno' => 'datetime',
             'isTransbordo' => 'boolean',
             'isHome' => 'boolean',
+            'isPickupHome' => 'boolean',
             'isReturn' => 'boolean',
             'isActive' => 'boolean',
         ];

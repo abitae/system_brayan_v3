@@ -352,6 +352,7 @@ export default function EncomiendaRegister({
         destinatario_address: '',
         destinatario_phone: '',
         isHome: false,
+        isPickupHome: false,
         isReturn: false,
         sucursal_dest_id: primeraRuta
             ? String(primeraRuta.sucursal_destino_id)
@@ -388,22 +389,12 @@ export default function EncomiendaRegister({
         ? 'TICKET'
         : data.tipo_comprobante;
     const willGenerateGuia =
-        tipoComprobanteEfectivo !== 'TICKET' || data.docsTraslado.length > 0;
+        tipoComprobanteEfectivo !== 'TICKET' ||
+        data.docsTraslado.length > 0 ||
+        data.isHome ||
+        data.isPickupHome;
 
-    function updateLlegada(
-        nextIsHome: boolean,
-        nextDestinatario: Customer | null,
-        nextSucursalDestId: string,
-    ) {
-        if (nextIsHome) {
-            setData((prev) => ({
-                ...prev,
-                llegada_direccion:
-                    nextDestinatario?.address ?? prev.destinatario_address,
-                llegada_ubigeo: nextDestinatario?.ubigeo ?? '',
-            }));
-            return;
-        }
+    function updateLlegadaFromSucursal(nextSucursalDestId: string) {
         const ruta = rutas.find(
             (r) => String(r.sucursal_destino_id) === String(nextSucursalDestId),
         );
@@ -467,9 +458,6 @@ export default function EncomiendaRegister({
             destinatario_address: found.address ?? '',
             destinatario_phone: found.phone ?? '',
         }));
-        if (data.isHome) {
-            updateLlegada(true, found, data.sucursal_dest_id);
-        }
     }
 
     async function handleSearchDestinatario() {
@@ -580,14 +568,41 @@ export default function EncomiendaRegister({
     }
 
     function handleIsHomeChange(checked: boolean) {
-        setData((prev) => ({ ...prev, isHome: checked }));
-        updateLlegada(checked, destinatario, data.sucursal_dest_id);
+        if (checked) {
+            setData((prev) => ({
+                ...prev,
+                isHome: true,
+                llegada_direccion: '',
+                llegada_ubigeo: '',
+            }));
+            return;
+        }
+        setData((prev) => ({ ...prev, isHome: false }));
+        updateLlegadaFromSucursal(data.sucursal_dest_id);
+    }
+
+    function handlePickupHomeChange(checked: boolean) {
+        if (checked) {
+            setData((prev) => ({
+                ...prev,
+                isPickupHome: true,
+                partida_direccion: '',
+                partida_ubigeo: '',
+            }));
+            return;
+        }
+        setData((prev) => ({
+            ...prev,
+            isPickupHome: false,
+            partida_direccion: sucursalOrigen.address ?? '',
+            partida_ubigeo: sucursalOrigen.ubigeo ?? '',
+        }));
     }
 
     function handleSucursalDestChange(value: string) {
         setData((prev) => ({ ...prev, sucursal_dest_id: value }));
         if (!data.isHome) {
-            updateLlegada(false, destinatario, value);
+            updateLlegadaFromSucursal(value);
         }
     }
 
@@ -714,12 +729,6 @@ export default function EncomiendaRegister({
                         applyDestinatario,
                     );
                     if (!ok) return;
-                }
-                if (data.isHome && !data.destinatario_address) {
-                    toast.error(
-                        'La entrega a domicilio requiere la dirección del destinatario.',
-                    );
-                    return;
                 }
             }
             if (step === 3) {
@@ -979,51 +988,28 @@ export default function EncomiendaRegister({
                 )}
 
                 {step === 2 && (
-                    <div className="space-y-4">
-                        <CustomerSearchCard
-                            icon={UserCheck}
-                            title="Datos del destinatario"
-                            description="Busque por documento (DNI/RUC)"
-                            tiposDocumento={tiposDocumento}
-                            typeCode={destinatarioTypeCode}
-                            onTypeCodeChange={setDestinatarioTypeCode}
-                            code={destinatarioCode}
-                            onCodeChange={setDestinatarioCode}
-                            onSearch={handleSearchDestinatario}
-                            loading={destinatarioLoading}
-                            customer={destinatario}
-                            name={destinatarioName}
-                            onNameChange={setDestinatarioName}
-                            address={data.destinatario_address}
-                            onAddressChange={(v) =>
-                                setData('destinatario_address', v)
-                            }
-                            phone={data.destinatario_phone}
-                            onPhoneChange={(v) =>
-                                setData('destinatario_phone', v)
-                            }
-                            addressRequired={data.isHome}
-                            autoFocus
-                        />
-                        <div className="flex items-center justify-between rounded-lg border px-4 py-3">
-                            <div>
-                                <p className="text-sm font-medium">
-                                    Entrega a domicilio
-                                </p>
-                                <p className="text-muted-foreground text-xs">
-                                    Requiere la dirección del destinatario y usa
-                                    un PIN fijo de entrega.
-                                </p>
-                            </div>
-                            <Checkbox
-                                checked={data.isHome}
-                                onCheckedChange={(v) =>
-                                    handleIsHomeChange(v === true)
-                                }
-                            />
-                        </div>
-                        <InputError message={errors.destinatario_address} />
-                    </div>
+                    <CustomerSearchCard
+                        icon={UserCheck}
+                        title="Datos del destinatario"
+                        description="Busque por documento (DNI/RUC)"
+                        tiposDocumento={tiposDocumento}
+                        typeCode={destinatarioTypeCode}
+                        onTypeCodeChange={setDestinatarioTypeCode}
+                        code={destinatarioCode}
+                        onCodeChange={setDestinatarioCode}
+                        onSearch={handleSearchDestinatario}
+                        loading={destinatarioLoading}
+                        customer={destinatario}
+                        name={destinatarioName}
+                        onNameChange={setDestinatarioName}
+                        address={data.destinatario_address}
+                        onAddressChange={(v) =>
+                            setData('destinatario_address', v)
+                        }
+                        phone={data.destinatario_phone}
+                        onPhoneChange={(v) => setData('destinatario_phone', v)}
+                        autoFocus
+                    />
                 )}
 
                 {step === 3 && (
@@ -1389,6 +1375,43 @@ export default function EncomiendaRegister({
                             <InputError message={errors.sucursal_dest_id} />
                         </div>
 
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+                                <div>
+                                    <p className="text-sm font-medium">
+                                        Recojo a domicilio
+                                    </p>
+                                    <p className="text-muted-foreground text-xs">
+                                        El transportista recoge el paquete en
+                                        una dirección particular.
+                                    </p>
+                                </div>
+                                <Checkbox
+                                    checked={data.isPickupHome}
+                                    onCheckedChange={(v) =>
+                                        handlePickupHomeChange(v === true)
+                                    }
+                                />
+                            </div>
+                            <div className="flex items-center justify-between rounded-lg border px-4 py-3">
+                                <div>
+                                    <p className="text-sm font-medium">
+                                        Entrega a domicilio
+                                    </p>
+                                    <p className="text-muted-foreground text-xs">
+                                        Se entrega en una dirección particular y
+                                        usa un PIN fijo de entrega.
+                                    </p>
+                                </div>
+                                <Checkbox
+                                    checked={data.isHome}
+                                    onCheckedChange={(v) =>
+                                        handleIsHomeChange(v === true)
+                                    }
+                                />
+                            </div>
+                        </div>
+
                         <div className="flex items-center justify-between rounded-lg border px-4 py-3">
                             <div>
                                 <p className="text-sm font-medium">
@@ -1504,7 +1527,9 @@ export default function EncomiendaRegister({
                             <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-2">
                                 <div className="space-y-3">
                                     <p className="text-sm font-semibold">
-                                        Punto de partida
+                                        {data.isPickupHome
+                                            ? 'Dirección de recojo'
+                                            : 'Punto de partida (agencia)'}
                                     </p>
                                     <div className="grid gap-2">
                                         <Label>Dirección</Label>
@@ -1515,6 +1540,11 @@ export default function EncomiendaRegister({
                                                     'partida_direccion',
                                                     e.target.value,
                                                 )
+                                            }
+                                            placeholder={
+                                                data.isPickupHome
+                                                    ? 'Dirección donde se recoge el paquete'
+                                                    : undefined
                                             }
                                         />
                                     </div>
@@ -1533,7 +1563,9 @@ export default function EncomiendaRegister({
                                 </div>
                                 <div className="space-y-3">
                                     <p className="text-sm font-semibold">
-                                        Punto de llegada
+                                        {data.isHome
+                                            ? 'Dirección de entrega'
+                                            : 'Punto de llegada (agencia)'}
                                     </p>
                                     <div className="grid gap-2">
                                         <Label>Dirección</Label>
@@ -1544,6 +1576,11 @@ export default function EncomiendaRegister({
                                                     'llegada_direccion',
                                                     e.target.value,
                                                 )
+                                            }
+                                            placeholder={
+                                                data.isHome
+                                                    ? 'Dirección donde se entrega el paquete'
+                                                    : undefined
                                             }
                                         />
                                     </div>

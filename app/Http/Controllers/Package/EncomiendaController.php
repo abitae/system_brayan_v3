@@ -90,12 +90,7 @@ class EncomiendaController extends Controller
         $destinatario = Customer::query()->findOrFail((int) $request->validated('destinatario_id'));
 
         $isHome = $request->boolean('isHome');
-
-        if ($isHome && ! $request->validated('destinatario_address')) {
-            throw ValidationException::withMessages([
-                'destinatario_address' => 'La entrega a domicilio requiere la dirección del destinatario.',
-            ]);
-        }
+        $isPickupHome = $request->boolean('isPickupHome');
 
         $isContraEntrega = $request->validated('estado_pago') === 'CONTRA ENTREGA';
 
@@ -116,7 +111,7 @@ class EncomiendaController extends Controller
         $pin = $isHome ? 123 : (int) $request->validated('pin1');
 
         $docsTraslado = $request->validated('docsTraslado') ?? [];
-        $willGenerateGuia = $tipoComprobante !== 'TICKET' || $docsTraslado !== [];
+        $willGenerateGuia = $tipoComprobante !== 'TICKET' || $docsTraslado !== [] || $isHome || $isPickupHome;
 
         if ($willGenerateGuia) {
             $request->validate([
@@ -150,7 +145,7 @@ class EncomiendaController extends Controller
 
         $encomienda = DB::transaction(function () use (
             $request, $user, $sucursal, $ruta, $remitente, $destinatario, $facturacion,
-            $isHome, $isContraEntrega, $tipoComprobante, $metodoPago, $tipoPago, $estadoCredito,
+            $isHome, $isPickupHome, $isContraEntrega, $tipoComprobante, $metodoPago, $tipoPago, $estadoCredito,
             $pin, $docsTraslado, $willGenerateGuia, $paquetesData, $monto, $cantidad, $caja,
         ): Encomienda {
             $remitente->update([
@@ -201,6 +196,7 @@ class EncomiendaController extends Controller
                 'estado_encomienda' => 'REGISTRADO',
                 'pin' => $pin,
                 'isHome' => $isHome,
+                'isPickupHome' => $isPickupHome,
                 'isReturn' => $request->boolean('isReturn'),
                 'isTransbordo' => false,
                 'isActive' => true,

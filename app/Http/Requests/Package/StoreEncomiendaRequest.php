@@ -27,6 +27,7 @@ class StoreEncomiendaRequest extends FormRequest
             'destinatario_phone' => ['nullable', 'string', 'max:20'],
 
             'isHome' => ['boolean'],
+            'isPickupHome' => ['boolean'],
             'isReturn' => ['boolean'],
 
             'sucursal_dest_id' => [
