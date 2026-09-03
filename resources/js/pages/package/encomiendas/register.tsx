@@ -1,7 +1,17 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Package, Truck, User, UserCheck, X } from 'lucide-react';
+import {
+    Check,
+    CheckCircle2,
+    Loader2,
+    Package,
+    Truck,
+    User,
+    UserCheck,
+    UserPlus,
+    X,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import CustomerController from '@/actions/App/Http/Controllers/Package/CustomerController';
 import EncomiendaController from '@/actions/App/Http/Controllers/Package/EncomiendaController';
@@ -114,6 +124,43 @@ async function searchCustomer(
     return json.customer ?? null;
 }
 
+function getCsrfToken(): string {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+type NewCustomerInput = {
+    type_code: string;
+    code: string;
+    name: string;
+    phone: string;
+    address: string;
+    email: string;
+};
+
+type CreateCustomerResult =
+    | { customer: Customer; errors?: undefined }
+    | { customer?: undefined; errors: Record<string, string[]> };
+
+async function createCustomer(
+    input: NewCustomerInput,
+): Promise<CreateCustomerResult> {
+    const response = await fetch(CustomerController.store.url(), {
+        method: 'POST',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': getCsrfToken(),
+        },
+        body: JSON.stringify(input),
+    });
+    const json = await response.json();
+    if (!response.ok) {
+        return { errors: json.errors ?? {} };
+    }
+    return { customer: json.customer as Customer };
+}
+
 type CustomerSearchCardProps = {
     icon: LucideIcon;
     title: string;
@@ -130,6 +177,9 @@ type CustomerSearchCardProps = {
     phone: string;
     onPhoneChange: (value: string) => void;
     addressRequired?: boolean;
+    notFound?: boolean;
+    onCreate?: (customer: Customer) => void;
+    autoFocus?: boolean;
 };
 
 function CustomerSearchCard({
@@ -148,7 +198,62 @@ function CustomerSearchCard({
     phone,
     onPhoneChange,
     addressRequired,
+    notFound,
+    onCreate,
+    autoFocus,
 }: CustomerSearchCardProps) {
+    const codeInputRef = useRef<HTMLInputElement>(null);
+    const [creating, setCreating] = useState(false);
+    const [creatingSubmit, setCreatingSubmit] = useState(false);
+    const [newName, setNewName] = useState('');
+    const [newPhone, setNewPhone] = useState('');
+    const [newAddress, setNewAddress] = useState('');
+    const [newEmail, setNewEmail] = useState('');
+    const [createErrors, setCreateErrors] = useState<Record<string, string[]>>(
+        {},
+    );
+
+    useEffect(() => {
+        if (autoFocus) {
+            codeInputRef.current?.focus();
+        }
+    }, [autoFocus]);
+
+    useEffect(() => {
+        setCreating(false);
+        setNewName('');
+        setNewPhone('');
+        setNewAddress('');
+        setNewEmail('');
+        setCreateErrors({});
+    }, [notFound]);
+
+    async function submitCreate() {
+        if (!newName) {
+            setCreateErrors({ name: ['El nombre es obligatorio.'] });
+            return;
+        }
+        setCreatingSubmit(true);
+        try {
+            const result = await createCustomer({
+                type_code: typeCode,
+                code,
+                name: newName,
+                phone: newPhone,
+                address: newAddress,
+                email: newEmail,
+            });
+            if (result.errors) {
+                setCreateErrors(result.errors);
+                return;
+            }
+            onCreate?.(result.customer);
+            setCreating(false);
+        } finally {
+            setCreatingSubmit(false);
+        }
+    }
+
     return (
         <div className="rounded-xl border">
             <div className="bg-muted/30 flex items-center gap-3 border-b px-4 py-3">
@@ -180,6 +285,7 @@ function CustomerSearchCard({
                     <Label>Número de documento</Label>
                     <div className="flex gap-2">
                         <Input
+                            ref={codeInputRef}
                             value={code}
                             onChange={(e) => onCodeChange(e.target.value)}
                             onKeyDown={(e) => {
@@ -195,12 +301,19 @@ function CustomerSearchCard({
                             onClick={onSearch}
                             disabled={loading || !code}
                         >
+                            {loading && (
+                                <Loader2 className="size-4 animate-spin" />
+                            )}
                             {loading ? 'Buscando...' : 'Buscar'}
                         </Button>
                     </div>
                 </div>
                 {customer && (
                     <>
+                        <div className="col-span-4 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="size-4" />
+                            Cliente encontrado
+                        </div>
                         <div className="col-span-2 grid gap-2">
                             <Label>Nombre / Razón social</Label>
                             <Input value={customer.name} disabled />
@@ -228,6 +341,87 @@ function CustomerSearchCard({
                         </div>
                     </>
                 )}
+                {!customer && notFound && !creating && (
+                    <Alert className="col-span-4">
+                        <UserPlus className="size-4" />
+                        <AlertTitle>Cliente no encontrado</AlertTitle>
+                        <AlertDescription className="flex items-center justify-between gap-4">
+                            <span>
+                                No existe un cliente con este documento.
+                            </span>
+                            {onCreate && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setCreating(true)}
+                                >
+                                    Registrar cliente nuevo
+                                </Button>
+                            )}
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {!customer && creating && (
+                    <div className="col-span-4 grid grid-cols-2 gap-4 rounded-lg border border-dashed p-4">
+                        <div className="col-span-2 grid gap-2">
+                            <Label>
+                                Nombre / Razón social
+                                <span className="text-red-600"> *</span>
+                            </Label>
+                            <Input
+                                value={newName}
+                                onChange={(e) => setNewName(e.target.value)}
+                                autoFocus
+                            />
+                            <InputError message={createErrors.name?.[0]} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Dirección</Label>
+                            <Input
+                                value={newAddress}
+                                onChange={(e) => setNewAddress(e.target.value)}
+                            />
+                            <InputError message={createErrors.address?.[0]} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Teléfono</Label>
+                            <Input
+                                value={newPhone}
+                                onChange={(e) => setNewPhone(e.target.value)}
+                            />
+                            <InputError message={createErrors.phone?.[0]} />
+                        </div>
+                        <div className="col-span-2 grid gap-2">
+                            <Label>Email</Label>
+                            <Input
+                                type="email"
+                                value={newEmail}
+                                onChange={(e) => setNewEmail(e.target.value)}
+                            />
+                            <InputError message={createErrors.email?.[0]} />
+                        </div>
+                        <div className="col-span-2 flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setCreating(false)}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={submitCreate}
+                                disabled={creatingSubmit}
+                            >
+                                {creatingSubmit && (
+                                    <Loader2 className="size-4 animate-spin" />
+                                )}
+                                Guardar cliente
+                            </Button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -246,22 +440,25 @@ export default function EncomiendaRegister({
     const [remitenteTypeCode, setRemitenteTypeCode] = useState('1');
     const [remitenteCode, setRemitenteCode] = useState('');
     const [remitenteLoading, setRemitenteLoading] = useState(false);
+    const [remitenteNotFound, setRemitenteNotFound] = useState(false);
 
     const [destinatario, setDestinatario] = useState<Customer | null>(null);
     const [destinatarioTypeCode, setDestinatarioTypeCode] = useState('1');
     const [destinatarioCode, setDestinatarioCode] = useState('');
     const [destinatarioLoading, setDestinatarioLoading] = useState(false);
+    const [destinatarioNotFound, setDestinatarioNotFound] = useState(false);
 
     const [facturacion, setFacturacion] = useState<Customer | null>(null);
     const [facturacionTypeCode, setFacturacionTypeCode] = useState('1');
     const [facturacionCode, setFacturacionCode] = useState('');
     const [facturacionLoading, setFacturacionLoading] = useState(false);
+    const [facturacionNotFound, setFacturacionNotFound] = useState(false);
     const [facturacionSameAsRemitente, setFacturacionSameAsRemitente] =
         useState(true);
 
     const [confirmOpen, setConfirmOpen] = useState(false);
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         remitente_id: null as number | null,
         remitente_address: '',
         remitente_phone: '',
@@ -331,6 +528,26 @@ export default function EncomiendaRegister({
         }));
     }
 
+    function applyRemitente(found: Customer) {
+        setRemitente(found);
+        setRemitenteNotFound(false);
+        setData((prev) => ({
+            ...prev,
+            remitente_id: found.id,
+            remitente_address: found.address ?? '',
+            remitente_phone: found.phone ?? '',
+        }));
+        if (facturacionSameAsRemitente) {
+            setFacturacion(found);
+            setData((prev) => ({
+                ...prev,
+                customer_fact_id: found.id,
+                customer_fact_address: found.address ?? '',
+                customer_fact_phone: found.phone ?? '',
+            }));
+        }
+    }
+
     async function handleSearchRemitente() {
         if (!remitenteCode) return;
         setRemitenteLoading(true);
@@ -340,31 +557,28 @@ export default function EncomiendaRegister({
                 remitenteCode,
             );
             if (!found) {
-                toast.error(
-                    'El remitente no existe. Verifique el número de documento.',
-                );
+                setRemitenteNotFound(true);
                 setRemitente(null);
                 setData('remitente_id', null);
                 return;
             }
-            setRemitente(found);
-            setData((prev) => ({
-                ...prev,
-                remitente_id: found.id,
-                remitente_address: found.address ?? '',
-                remitente_phone: found.phone ?? '',
-            }));
-            if (facturacionSameAsRemitente) {
-                setFacturacion(found);
-                setData((prev) => ({
-                    ...prev,
-                    customer_fact_id: found.id,
-                    customer_fact_address: found.address ?? '',
-                    customer_fact_phone: found.phone ?? '',
-                }));
-            }
+            applyRemitente(found);
         } finally {
             setRemitenteLoading(false);
+        }
+    }
+
+    function applyDestinatario(found: Customer) {
+        setDestinatario(found);
+        setDestinatarioNotFound(false);
+        setData((prev) => ({
+            ...prev,
+            destinatario_id: found.id,
+            destinatario_address: found.address ?? '',
+            destinatario_phone: found.phone ?? '',
+        }));
+        if (data.isHome) {
+            updateLlegada(true, found, data.sucursal_dest_id);
         }
     }
 
@@ -377,26 +591,26 @@ export default function EncomiendaRegister({
                 destinatarioCode,
             );
             if (!found) {
-                toast.error(
-                    'El destinatario no existe. Verifique el número de documento.',
-                );
+                setDestinatarioNotFound(true);
                 setDestinatario(null);
                 setData('destinatario_id', null);
                 return;
             }
-            setDestinatario(found);
-            setData((prev) => ({
-                ...prev,
-                destinatario_id: found.id,
-                destinatario_address: found.address ?? '',
-                destinatario_phone: found.phone ?? '',
-            }));
-            if (data.isHome) {
-                updateLlegada(true, found, data.sucursal_dest_id);
-            }
+            applyDestinatario(found);
         } finally {
             setDestinatarioLoading(false);
         }
+    }
+
+    function applyFacturacion(found: Customer) {
+        setFacturacion(found);
+        setFacturacionNotFound(false);
+        setData((prev) => ({
+            ...prev,
+            customer_fact_id: found.id,
+            customer_fact_address: found.address ?? '',
+            customer_fact_phone: found.phone ?? '',
+        }));
     }
 
     async function handleSearchFacturacion() {
@@ -408,20 +622,12 @@ export default function EncomiendaRegister({
                 facturacionCode,
             );
             if (!found) {
-                toast.error(
-                    'El cliente de facturación no existe. Verifique el número de documento.',
-                );
+                setFacturacionNotFound(true);
                 setFacturacion(null);
                 setData('customer_fact_id', null);
                 return;
             }
-            setFacturacion(found);
-            setData((prev) => ({
-                ...prev,
-                customer_fact_id: found.id,
-                customer_fact_address: found.address ?? '',
-                customer_fact_phone: found.phone ?? '',
-            }));
+            applyFacturacion(found);
         } finally {
             setFacturacionLoading(false);
         }
@@ -590,6 +796,10 @@ export default function EncomiendaRegister({
         setStep((s) => Math.max(s - 1, 1));
     }
 
+    function goToStep(id: number) {
+        setStep((s) => (id <= s ? id : s));
+    }
+
     function openConfirm() {
         if (
             willGenerateGuia &&
@@ -611,6 +821,33 @@ export default function EncomiendaRegister({
         setConfirmOpen(true);
     }
 
+    function resetWizard() {
+        setConfirmOpen(false);
+        setStep(1);
+        setRemitente(null);
+        setRemitenteCode('');
+        setRemitenteNotFound(false);
+        setDestinatario(null);
+        setDestinatarioCode('');
+        setDestinatarioNotFound(false);
+        setFacturacion(null);
+        setFacturacionCode('');
+        setFacturacionNotFound(false);
+        setFacturacionSameAsRemitente(true);
+        setDraftCantidad('1');
+        setDraftUnd(
+            unidades.find((u) => u.codigo === 'NIU')?.codigo ??
+                unidades[0]?.codigo ??
+                '',
+        );
+        setDraftDescripcion('');
+        setDraftPeso('');
+        setDraftAmount('');
+        setDraftDocumento('');
+        setDraftRuc('');
+        reset();
+    }
+
     function submit() {
         if (!data.isHome) {
             if (data.pin1.length !== 3 || data.pin2.length !== 3) {
@@ -624,6 +861,7 @@ export default function EncomiendaRegister({
         }
         post(EncomiendaController.store.url(), {
             preserveScroll: true,
+            onSuccess: resetWizard,
             onError: () => toast.error('Verifique los datos ingresados.'),
         });
     }
@@ -682,20 +920,65 @@ export default function EncomiendaRegister({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 rounded-lg border p-2 text-sm">
-                    {STEPS.map((s) => (
-                        <div
-                            key={s.id}
-                            className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 ${
-                                s.id === step
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'text-muted-foreground'
-                            }`}
-                        >
-                            <span className="font-semibold">{s.id}</span>
-                            <span>{s.title}</span>
-                        </div>
-                    ))}
+                <div className="flex items-center rounded-lg border p-3">
+                    {STEPS.map((s, index) => {
+                        const isCompleted = s.id < step;
+                        const isCurrent = s.id === step;
+                        const isClickable = s.id <= step;
+                        return (
+                            <div
+                                key={s.id}
+                                className="flex flex-1 items-center last:flex-none"
+                            >
+                                <button
+                                    type="button"
+                                    disabled={!isClickable}
+                                    onClick={() => goToStep(s.id)}
+                                    className={`flex items-center gap-2 rounded-md px-1 py-1 text-sm ${
+                                        isClickable
+                                            ? 'cursor-pointer'
+                                            : 'cursor-default'
+                                    }`}
+                                >
+                                    <span
+                                        className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold ${
+                                            isCompleted
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : isCurrent
+                                                  ? 'border-primary text-primary'
+                                                  : 'border-muted-foreground/30 text-muted-foreground'
+                                        }`}
+                                    >
+                                        {isCompleted ? (
+                                            <Check className="size-4" />
+                                        ) : (
+                                            s.id
+                                        )}
+                                    </span>
+                                    <span
+                                        className={`hidden sm:inline ${
+                                            isCurrent
+                                                ? 'font-semibold'
+                                                : isCompleted
+                                                  ? 'text-foreground'
+                                                  : 'text-muted-foreground'
+                                        }`}
+                                    >
+                                        {s.title}
+                                    </span>
+                                </button>
+                                {index < STEPS.length - 1 && (
+                                    <div
+                                        className={`mx-1 h-0.5 flex-1 ${
+                                            isCompleted
+                                                ? 'bg-primary'
+                                                : 'bg-muted-foreground/20'
+                                        }`}
+                                    />
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
 
                 <div className="grid gap-2 rounded-lg border p-4">
@@ -729,7 +1012,10 @@ export default function EncomiendaRegister({
                         typeCode={remitenteTypeCode}
                         onTypeCodeChange={setRemitenteTypeCode}
                         code={remitenteCode}
-                        onCodeChange={setRemitenteCode}
+                        onCodeChange={(v) => {
+                            setRemitenteCode(v);
+                            setRemitenteNotFound(false);
+                        }}
                         onSearch={handleSearchRemitente}
                         loading={remitenteLoading}
                         customer={remitente}
@@ -737,6 +1023,9 @@ export default function EncomiendaRegister({
                         onAddressChange={(v) => setData('remitente_address', v)}
                         phone={data.remitente_phone}
                         onPhoneChange={(v) => setData('remitente_phone', v)}
+                        notFound={remitenteNotFound}
+                        onCreate={applyRemitente}
+                        autoFocus
                     />
                 )}
 
@@ -749,7 +1038,10 @@ export default function EncomiendaRegister({
                             typeCode={destinatarioTypeCode}
                             onTypeCodeChange={setDestinatarioTypeCode}
                             code={destinatarioCode}
-                            onCodeChange={setDestinatarioCode}
+                            onCodeChange={(v) => {
+                                setDestinatarioCode(v);
+                                setDestinatarioNotFound(false);
+                            }}
                             onSearch={handleSearchDestinatario}
                             loading={destinatarioLoading}
                             customer={destinatario}
@@ -762,6 +1054,9 @@ export default function EncomiendaRegister({
                                 setData('destinatario_phone', v)
                             }
                             addressRequired={data.isHome}
+                            notFound={destinatarioNotFound}
+                            onCreate={applyDestinatario}
+                            autoFocus
                         />
                         <div className="flex items-center justify-between rounded-lg border px-4 py-3">
                             <div>
@@ -794,62 +1089,88 @@ export default function EncomiendaRegister({
                                 </h3>
                             </div>
                             <div className="grid grid-cols-6 gap-2">
-                                <Input
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    placeholder="Cantidad"
-                                    value={draftCantidad}
-                                    onChange={(e) =>
-                                        setDraftCantidad(e.target.value)
-                                    }
-                                />
-                                <Select
-                                    value={draftUnd}
-                                    onValueChange={setDraftUnd}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {unidades.map((u) => (
-                                            <SelectItem
-                                                key={u.codigo}
-                                                value={u.codigo}
-                                            >
-                                                {u.codigo} - {u.descripcion}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <Input
-                                    className="col-span-2"
-                                    placeholder="Descripción"
-                                    value={draftDescripcion}
-                                    onChange={(e) =>
-                                        setDraftDescripcion(e.target.value)
-                                    }
-                                />
-                                <Input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="Peso (KG)"
-                                    value={draftPeso}
-                                    onChange={(e) =>
-                                        setDraftPeso(e.target.value)
-                                    }
-                                />
-                                <Input
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    placeholder="P. Unit. S/"
-                                    value={draftAmount}
-                                    onChange={(e) =>
-                                        setDraftAmount(e.target.value)
-                                    }
-                                />
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Cantidad
+                                    </Label>
+                                    <Input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        value={draftCantidad}
+                                        onChange={(e) =>
+                                            setDraftCantidad(e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Unidad
+                                    </Label>
+                                    <Select
+                                        value={draftUnd}
+                                        onValueChange={setDraftUnd}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {unidades.map((u) => (
+                                                <SelectItem
+                                                    key={u.codigo}
+                                                    value={u.codigo}
+                                                >
+                                                    {u.codigo} - {u.descripcion}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="col-span-2 grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Descripción
+                                    </Label>
+                                    <Input
+                                        value={draftDescripcion}
+                                        onChange={(e) =>
+                                            setDraftDescripcion(e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Peso (KG)
+                                    </Label>
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={draftPeso}
+                                        onChange={(e) =>
+                                            setDraftPeso(e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        P. Unit. S/
+                                    </Label>
+                                    <Input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        value={draftAmount}
+                                        onChange={(e) =>
+                                            setDraftAmount(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addPaquete();
+                                            }
+                                        }}
+                                    />
+                                </div>
                             </div>
                             <div className="mt-2 flex justify-end gap-2">
                                 <Button
@@ -1046,10 +1367,16 @@ export default function EncomiendaRegister({
                                             setFacturacionTypeCode
                                         }
                                         code={facturacionCode}
-                                        onCodeChange={setFacturacionCode}
+                                        onCodeChange={(v) => {
+                                            setFacturacionCode(v);
+                                            setFacturacionNotFound(false);
+                                        }}
                                         onSearch={handleSearchFacturacion}
                                         loading={facturacionLoading}
                                         customer={facturacion}
+                                        notFound={facturacionNotFound}
+                                        onCreate={applyFacturacion}
+                                        autoFocus
                                         address={data.customer_fact_address}
                                         onAddressChange={(v) =>
                                             setData('customer_fact_address', v)
@@ -1119,24 +1446,39 @@ export default function EncomiendaRegister({
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                                <Input
-                                    placeholder="Documento (Ej. F001-123)"
-                                    value={draftDocumento}
-                                    onChange={(e) =>
-                                        setDraftDocumento(e.target.value)
-                                    }
-                                />
-                                <Input
-                                    placeholder="RUC del emisor"
-                                    value={draftRuc}
-                                    onChange={(e) =>
-                                        setDraftRuc(e.target.value)
-                                    }
-                                />
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Documento (Ej. F001-123)
+                                    </Label>
+                                    <Input
+                                        value={draftDocumento}
+                                        onChange={(e) =>
+                                            setDraftDocumento(e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label className="text-muted-foreground text-xs">
+                                        RUC del emisor
+                                    </Label>
+                                    <Input
+                                        value={draftRuc}
+                                        onChange={(e) =>
+                                            setDraftRuc(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addDocTraslado();
+                                            }
+                                        }}
+                                    />
+                                </div>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={addDocTraslado}
+                                    className="self-end"
                                 >
                                     Agregar documento
                                 </Button>

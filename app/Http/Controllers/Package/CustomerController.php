@@ -38,9 +38,13 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function store(StoreCustomerRequest $request): RedirectResponse
+    public function store(StoreCustomerRequest $request): RedirectResponse|JsonResponse
     {
-        Customer::query()->create([...$request->validated(), 'isActive' => true]);
+        $customer = Customer::query()->create([...$request->validated(), 'isActive' => true]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['customer' => $customer]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Cliente creado correctamente.']);
 
