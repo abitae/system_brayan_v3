@@ -90,7 +90,7 @@ const STEPS = [
     { id: 2, title: 'Destinatario' },
     { id: 3, title: 'Paquetes' },
     { id: 4, title: 'Facturación' },
-    { id: 5, title: 'Documentos' },
+    { id: 5, title: 'Destino' },
 ] as const;
 
 function detectTipoDoc(documento: string): string {
