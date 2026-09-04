@@ -210,6 +210,7 @@ function CustomerSearchCard({
     autoFocus,
 }: CustomerSearchCardProps) {
     const codeInputRef = useRef<HTMLInputElement>(null);
+    const searchable = typeCode === '1' || typeCode === '6';
 
     useEffect(() => {
         if (autoFocus) {
@@ -224,7 +225,9 @@ function CustomerSearchCard({
                 <div>
                     <h3 className="font-semibold">{title}</h3>
                     <p className="text-muted-foreground text-xs">
-                        {description}
+                        {searchable
+                            ? description
+                            : 'Documento no buscable: ingrese los datos manualmente.'}
                     </p>
                 </div>
             </div>
@@ -252,44 +255,61 @@ function CustomerSearchCard({
                         </Select>
                     </div>
                     <div className="grid gap-2">
-                        <Label>Número de documento</Label>
-                        <div className="flex">
+                        <Label>
+                            Número de documento
+                            <span className="text-red-600"> *</span>
+                        </Label>
+                        {searchable ? (
+                            <div className="flex">
+                                <Input
+                                    ref={codeInputRef}
+                                    value={code}
+                                    onChange={(e) =>
+                                        onCodeChange(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            onSearch();
+                                        }
+                                    }}
+                                    placeholder="Ingrese documento"
+                                    className="rounded-r-none"
+                                />
+                                {loading ? (
+                                    <IconActionButton
+                                        label="Buscando..."
+                                        variant="default"
+                                        disabled
+                                        className="size-9 rounded-l-none"
+                                    >
+                                        <Loader2 className="size-4 animate-spin" />
+                                    </IconActionButton>
+                                ) : (
+                                    <IconActionButton
+                                        icon={Search}
+                                        label="Buscar"
+                                        variant="default"
+                                        onClick={onSearch}
+                                        disabled={!code}
+                                        className="size-9 rounded-l-none"
+                                    />
+                                )}
+                            </div>
+                        ) : (
                             <Input
                                 ref={codeInputRef}
                                 value={code}
                                 onChange={(e) => onCodeChange(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        onSearch();
-                                    }
-                                }}
                                 placeholder="Ingrese documento"
-                                className="rounded-r-none"
                             />
-                            {loading ? (
-                                <IconActionButton
-                                    label="Buscando..."
-                                    variant="default"
-                                    disabled
-                                    className="size-9 rounded-l-none"
-                                >
-                                    <Loader2 className="size-4 animate-spin" />
-                                </IconActionButton>
-                            ) : (
-                                <IconActionButton
-                                    icon={Search}
-                                    label="Buscar"
-                                    variant="default"
-                                    onClick={onSearch}
-                                    disabled={!code}
-                                    className="size-9 rounded-l-none"
-                                />
-                            )}
-                        </div>
+                        )}
                     </div>
                     <div className="col-span-2 grid gap-2">
-                        <Label>Nombre / Razón social</Label>
+                        <Label>
+                            Nombre / Razón social
+                            <span className="text-red-600"> *</span>
+                        </Label>
                         <Input
                             value={name}
                             onChange={(e) => onNameChange(e.target.value)}
@@ -415,6 +435,30 @@ export default function EncomiendaRegister({
             llegada_direccion: ruta?.destino?.address ?? '',
             llegada_ubigeo: ruta?.destino?.ubigeo ?? '',
         }));
+    }
+
+    function handleRemitenteTypeChange(value: string) {
+        setRemitenteTypeCode(value);
+        if (remitente) {
+            setRemitente(null);
+            setData('remitente_id', null);
+        }
+    }
+
+    function handleDestinatarioTypeChange(value: string) {
+        setDestinatarioTypeCode(value);
+        if (destinatario) {
+            setDestinatario(null);
+            setData('destinatario_id', null);
+        }
+    }
+
+    function handleFacturacionTypeChange(value: string) {
+        setFacturacionTypeCode(value);
+        if (facturacion) {
+            setFacturacion(null);
+            setData('customer_fact_id', null);
+        }
     }
 
     function applyRemitente(found: Customer) {
@@ -994,7 +1038,7 @@ export default function EncomiendaRegister({
                         description="Busque por documento (DNI/RUC)"
                         tiposDocumento={tiposDocumento}
                         typeCode={remitenteTypeCode}
-                        onTypeCodeChange={setRemitenteTypeCode}
+                        onTypeCodeChange={handleRemitenteTypeChange}
                         code={remitenteCode}
                         onCodeChange={setRemitenteCode}
                         onSearch={handleSearchRemitente}
@@ -1017,7 +1061,7 @@ export default function EncomiendaRegister({
                         description="Busque por documento (DNI/RUC)"
                         tiposDocumento={tiposDocumento}
                         typeCode={destinatarioTypeCode}
-                        onTypeCodeChange={setDestinatarioTypeCode}
+                        onTypeCodeChange={handleDestinatarioTypeChange}
                         code={destinatarioCode}
                         onCodeChange={setDestinatarioCode}
                         onSearch={handleSearchDestinatario}
@@ -1327,7 +1371,7 @@ export default function EncomiendaRegister({
                                         tiposDocumento={tiposDocumento}
                                         typeCode={facturacionTypeCode}
                                         onTypeCodeChange={
-                                            setFacturacionTypeCode
+                                            handleFacturacionTypeChange
                                         }
                                         code={facturacionCode}
                                         onCodeChange={setFacturacionCode}
