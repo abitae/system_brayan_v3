@@ -77,6 +77,48 @@ class InvoiceEmissionService
     }
 
     /**
+     * Sincroniza el ticket interno después de editar una encomienda pendiente.
+     */
+    public function syncTicket(Encomienda $encomienda): Ticket
+    {
+        return DB::transaction(function () use ($encomienda): Ticket {
+            $encomienda->unsetRelation('paquetes');
+            $encomienda->load('paquetes');
+
+            $ticket = $encomienda->ticket()->lockForUpdate()->firstOrFail();
+            $montoTotal = round((float) $encomienda->paquetes->sum('sub_total'), 2);
+            $split = $this->igv->splitFromTotal($montoTotal);
+
+            $ticket->update([
+                'formaPago_tipo' => $encomienda->tipo_pago,
+                'client_id' => $encomienda->customer_id,
+                'mtoOperGravadas' => $split['base'],
+                'mtoIGV' => $split['igv'],
+                'totalImpuestos' => $split['igv'],
+                'valorVenta' => $split['base'],
+                'subTotal' => $montoTotal,
+                'mtoImpVenta' => $montoTotal,
+            ]);
+
+            $ticket->details()->delete();
+
+            foreach ($encomienda->paquetes as $paquete) {
+                $ticket->details()->create([
+                    'tipAfeIgv' => '10',
+                    'codProducto' => (string) $paquete->id,
+                    'unidad' => $paquete->und_medida,
+                    'descripcion' => 'SERVICIO DE TRASLADO '.$paquete->description,
+                    'cantidad' => $paquete->cantidad,
+                    'porcentajeIgv' => 18,
+                    ...$this->igv->lineFromUnitPrice((float) $paquete->amount, (float) $paquete->cantidad),
+                ]);
+            }
+
+            return $ticket->refresh();
+        });
+    }
+
+    /**
      * Emite una Boleta (03) o Factura (01) a partir de un cliente y líneas de detalle.
      * Factura exige cliente con RUC; Boleta no admite operación sujeta a detracción (1001);
      * la detracción exige un monto total >= S/400. Lanza InvalidArgumentException si no se

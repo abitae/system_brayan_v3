@@ -129,33 +129,33 @@ class EncomiendaCobroController extends Controller
             throw ValidationException::withMessages(['caja' => 'Debe abrir caja para cobrar encomiendas.']);
         }
 
-        $facturacion = Customer::query()->findOrFail((int) $request->validated('customer_fact_id'));
         $tipoComprobante = (string) $request->validated('tipo_comprobante');
         $metodoPago = (string) $request->validated('metodo_pago');
-
-        if ($tipoComprobante === 'FACTURA' && $facturacion->type_code !== '6') {
-            throw ValidationException::withMessages([
-                'customer_fact_id' => 'Una Factura requiere un cliente de facturación con RUC.',
-            ]);
-        }
-
-        if ($facturacion->id !== $encomienda->customer_fact_id) {
-            $facturacion->update([
-                'address' => $request->validated('customer_fact_address') ?? $facturacion->address,
-                'phone' => $request->validated('customer_fact_phone') ?? $facturacion->phone,
-            ]);
-        }
-
         $montoDescuento = $request->validated('monto_descuento');
         $alreadyPaid = false;
 
-        DB::transaction(function () use ($encomienda, $caja, $facturacion, $tipoComprobante, $metodoPago, $montoDescuento, $request, &$alreadyPaid) {
+        DB::transaction(function () use ($encomienda, $caja, $tipoComprobante, $metodoPago, $montoDescuento, $request, &$alreadyPaid) {
             $locked = Encomienda::query()->whereKey($encomienda->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->tipo_pago !== 'Credito' || $locked->estado_credito !== 'Pendiente') {
                 $alreadyPaid = true;
 
                 return;
+            }
+
+            $facturacion = Customer::query()->findOrFail((int) $request->validated('customer_fact_id'));
+
+            if ($tipoComprobante === 'FACTURA' && $facturacion->type_code !== '6') {
+                throw ValidationException::withMessages([
+                    'customer_fact_id' => 'Una Factura requiere un cliente de facturación con RUC.',
+                ]);
+            }
+
+            if ($facturacion->id !== $locked->customer_fact_id) {
+                $facturacion->update([
+                    'address' => $request->validated('customer_fact_address') ?? $facturacion->address,
+                    'phone' => $request->validated('customer_fact_phone') ?? $facturacion->phone,
+                ]);
             }
 
             $this->cobroService->applyPayment(
@@ -167,13 +167,6 @@ class EncomiendaCobroController extends Controller
                 $montoDescuento !== null ? (float) $montoDescuento : null,
                 $request->validated('motivo_descuento'),
             );
-
-            if ($locked->estado_encomienda !== 'ENTREGADO') {
-                $locked->update([
-                    'estado_encomienda' => 'ENTREGADO',
-                    'fecha_entrega' => $locked->fecha_entrega ?? now(),
-                ]);
-            }
         });
 
         if ($alreadyPaid) {

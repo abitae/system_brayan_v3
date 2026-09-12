@@ -6,6 +6,8 @@ use App\Models\Caja\Caja;
 use App\Models\Caja\EntryCaja;
 use App\Models\Caja\ExitCaja;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CajaService
 {
@@ -35,18 +37,71 @@ class CajaService
             ->first();
     }
 
+    public function open(User $user, float $montoApertura): ?Caja
+    {
+        return DB::transaction(function () use ($user, $montoApertura): ?Caja {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if ($this->activeFor($user)) {
+                return null;
+            }
+
+            return Caja::query()->create([
+                'user_id' => $user->id,
+                'monto_apertura' => $montoApertura,
+                'monto_cierre' => $montoApertura,
+                'isActive' => true,
+            ]);
+        });
+    }
+
+    public function close(User $user, float $montoCierre): Caja
+    {
+        return DB::transaction(function () use ($user, $montoCierre): Caja {
+            $caja = Caja::query()
+                ->where('user_id', $user->id)
+                ->where('isActive', true)
+                ->latest()
+                ->lockForUpdate()
+                ->first();
+
+            if (! $caja) {
+                throw ValidationException::withMessages([
+                    'caja' => 'No tiene una caja abierta.',
+                ]);
+            }
+
+            $expected = $this->expectedClosingAmount($caja);
+            $declared = round($montoCierre, 2);
+
+            if (abs($expected - $declared) > 0.004) {
+                throw ValidationException::withMessages([
+                    'monto_cierre' => "El monto de cierre no coincide con el saldo en efectivo calculado (S/ {$expected}).",
+                ]);
+            }
+
+            $caja->update(['monto_cierre' => $declared, 'isActive' => false]);
+
+            return $caja;
+        });
+    }
+
     /**
      * Registra un ingreso en la caja indicada. Firma reutilizable por otros
      * módulos (Encomiendas, Facturación) para registrar cobros automáticos.
      */
     public function entry(Caja $caja, float $monto, string $description, string $metodoPago, ?string $tipo = null): EntryCaja
     {
-        return $caja->entries()->create([
-            'monto_entry' => $monto,
-            'description' => $description,
-            'metodo_pago' => $metodoPago,
-            'tipo_entry' => $tipo,
-        ]);
+        return DB::transaction(function () use ($caja, $monto, $description, $metodoPago, $tipo): EntryCaja {
+            $lockedCaja = $this->lockActiveCaja($caja);
+
+            return $lockedCaja->entries()->create([
+                'monto_entry' => $monto,
+                'description' => $description,
+                'metodo_pago' => $metodoPago,
+                'tipo_entry' => $tipo,
+            ]);
+        });
     }
 
     /**
@@ -55,12 +110,16 @@ class CajaService
      */
     public function exit(Caja $caja, float $monto, string $description, ?string $metodoPago = null, ?string $tipo = null): ExitCaja
     {
-        return $caja->exits()->create([
-            'monto_exit' => $monto,
-            'description' => $description,
-            'metodo_pago' => $metodoPago,
-            'tipo_exit' => $tipo,
-        ]);
+        return DB::transaction(function () use ($caja, $monto, $description, $metodoPago, $tipo): ExitCaja {
+            $lockedCaja = $this->lockActiveCaja($caja);
+
+            return $lockedCaja->exits()->create([
+                'monto_exit' => $monto,
+                'description' => $description,
+                'metodo_pago' => $metodoPago,
+                'tipo_exit' => $tipo,
+            ]);
+        });
     }
 
     /**
@@ -91,5 +150,18 @@ class CajaService
     public function expectedClosingAmount(Caja $caja): float
     {
         return $this->stats($caja)['saldo_efectivo'];
+    }
+
+    private function lockActiveCaja(Caja $caja): Caja
+    {
+        $lockedCaja = Caja::query()->whereKey($caja->id)->lockForUpdate()->firstOrFail();
+
+        if (! $lockedCaja->isActive) {
+            throw ValidationException::withMessages([
+                'caja' => 'La caja ya fue cerrada. Abra una nueva caja para registrar movimientos.',
+            ]);
+        }
+
+        return $lockedCaja;
     }
 }

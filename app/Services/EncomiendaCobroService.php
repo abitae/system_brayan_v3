@@ -8,6 +8,8 @@ use App\Models\Caja\ExitCaja;
 use App\Models\Configuration\Sucursal;
 use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Cobro de encomiendas a contra-entrega o crédito (Fase 6): aplica el descuento
@@ -32,14 +34,32 @@ class EncomiendaCobroService
         ?float $montoDescuento,
         ?string $motivoDescuento,
     ): void {
-        if ($tipoComprobante === 'TICKET' && $montoDescuento !== null && $montoDescuento > 0 && $montoDescuento < (float) $encomienda->monto) {
+        if ($montoDescuento !== null && $montoDescuento > 0) {
+            if ($tipoComprobante !== 'TICKET') {
+                throw ValidationException::withMessages([
+                    'monto_descuento' => 'El descuento solo está disponible para comprobantes Ticket.',
+                ]);
+            }
+
+            if ($montoDescuento >= (float) $encomienda->monto) {
+                throw ValidationException::withMessages([
+                    'monto_descuento' => 'El descuento debe ser menor al monto de la encomienda.',
+                ]);
+            }
+
+            if (blank($motivoDescuento)) {
+                throw ValidationException::withMessages([
+                    'motivo_descuento' => 'Debe indicar el motivo del descuento.',
+                ]);
+            }
+
             $this->applyDiscount($encomienda, $caja, $tipoComprobante, $metodoPago, $montoDescuento, $motivoDescuento);
         }
 
         $encomienda->update([
             'customer_fact_id' => $facturacion->id,
             'tipo_comprobante' => $tipoComprobante,
-            'tipo_pago' => 'Contado',
+            'estado_pago' => 'PAGADO',
             'metodo_pago' => $metodoPago,
             'estado_credito' => 'Cancelado',
         ]);
@@ -114,30 +134,33 @@ class EncomiendaCobroService
             return;
         }
 
-        $encomienda->loadMissing(['invoice', 'paquetes', 'facturacion']);
+        DB::transaction(function () use ($encomienda, $sucursal): void {
+            $locked = Encomienda::query()->whereKey($encomienda->id)->lockForUpdate()->firstOrFail();
 
-        if ($encomienda->invoice) {
-            return;
-        }
+            if ($locked->invoice()->exists()) {
+                return;
+            }
 
-        $lines = $encomienda->paquetes->map(fn ($paquete): array => [
-            'descripcion' => $paquete->description,
-            'unidad' => $paquete->und_medida,
-            'cantidad' => (float) $paquete->cantidad,
-            'mtoPrecioUnitario' => (float) $paquete->amount,
-        ])->all();
+            $locked->load(['paquetes', 'facturacion']);
+            $lines = $locked->paquetes->map(fn ($paquete): array => [
+                'descripcion' => $paquete->description,
+                'unidad' => $paquete->und_medida,
+                'cantidad' => (float) $paquete->cantidad,
+                'mtoPrecioUnitario' => (float) $paquete->amount,
+            ])->all();
 
-        $invoice = $this->invoiceService->emitInvoice(
-            client: $encomienda->facturacion,
-            sucursal: $sucursal,
-            tipoDoc: $encomienda->tipo_comprobante === 'FACTURA' ? '01' : '03',
-            tipoOperacion: '0101',
-            lines: $lines,
-            formaPagoTipo: 'Contado',
-            encomienda: $encomienda,
-            observacion: $encomienda->observation,
-        );
+            $invoice = $this->invoiceService->emitInvoice(
+                client: $locked->facturacion,
+                sucursal: $sucursal,
+                tipoDoc: $locked->tipo_comprobante === 'FACTURA' ? '01' : '03',
+                tipoOperacion: '0101',
+                lines: $lines,
+                formaPagoTipo: 'Contado',
+                encomienda: $locked,
+                observacion: $locked->observation,
+            );
 
-        $encomienda->update(['doc_factura' => $invoice->id]);
+            $locked->update(['doc_factura' => $invoice->id]);
+        });
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Configuration\SucursalConfiguration;
 use App\Models\Facturacion\SunatUnidadMedida;
 use App\Models\Package\Encomienda;
 use App\Models\Package\Manifiesto;
+use App\Services\InvoiceEmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class EncomiendaEnvioController extends Controller
 {
+    public function __construct(private readonly InvoiceEmissionService $invoiceService) {}
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -82,24 +85,46 @@ class EncomiendaEnvioController extends Controller
 
         abort_unless($encomienda->sucursal_id === $user->sucursal_id, 403);
 
-        if ($encomienda->tipo_comprobante !== 'TICKET' || ! in_array($encomienda->estado_encomienda, ['REGISTRADO', 'RETORNADO'], true)) {
-            throw ValidationException::withMessages([
-                'encomienda' => 'Solo se pueden editar encomiendas con comprobante Ticket en estado Registrado o Retornado.',
-            ]);
-        }
-
         $isHome = $request->boolean('isHome');
+        $paquetesInput = $request->validated('paquetes');
 
-        if ($isHome && ! $request->validated('destinatario_address') && ! $encomienda->destinatario->address) {
-            throw ValidationException::withMessages([
-                'destinatario_address' => 'La entrega a domicilio requiere la dirección del destinatario.',
-            ]);
-        }
+        DB::transaction(function () use ($request, $encomienda, $isHome, $paquetesInput): void {
+            $locked = Encomienda::query()->whereKey($encomienda->id)->lockForUpdate()->firstOrFail();
+            $locked->load(['destinatario', 'paquetes']);
 
-        DB::transaction(function () use ($request, $encomienda, $isHome) {
-            $destinatario = $encomienda->destinatario;
+            if ($locked->tipo_comprobante !== 'TICKET' || ! in_array($locked->estado_encomienda, ['REGISTRADO', 'RETORNADO'], true)) {
+                throw ValidationException::withMessages([
+                    'encomienda' => 'Solo se pueden editar encomiendas con comprobante Ticket en estado Registrado o Retornado.',
+                ]);
+            }
+
+            $packagesChanged = $this->packagesChanged($locked, $paquetesInput);
+            $address = $request->validated('destinatario_address') ?? $locked->destinatario->address;
+            $guideDataChanged = $packagesChanged
+                || $isHome !== $locked->isHome
+                || $address !== $locked->destinatario->address;
+
+            if ($locked->doc_guia !== null && $guideDataChanged) {
+                throw ValidationException::withMessages([
+                    'encomienda' => 'No puede modificar datos incluidos en una guía de remisión ya emitida.',
+                ]);
+            }
+
+            if (($locked->estado_pago === 'PAGADO' || $locked->doc_factura !== null) && $packagesChanged) {
+                throw ValidationException::withMessages([
+                    'paquetes' => 'No puede modificar paquetes o importes de una encomienda pagada o facturada.',
+                ]);
+            }
+
+            if ($isHome && blank($address)) {
+                throw ValidationException::withMessages([
+                    'destinatario_address' => 'La entrega a domicilio requiere la dirección del destinatario.',
+                ]);
+            }
+
+            $destinatario = $locked->destinatario;
             $destinatario->update([
-                'address' => $request->validated('destinatario_address') ?? $destinatario->address,
+                'address' => $address,
                 'phone' => $request->validated('destinatario_phone') ?? $destinatario->phone,
             ]);
 
@@ -112,19 +137,24 @@ class EncomiendaEnvioController extends Controller
                     'amount' => (float) $p['amount'],
                     'sub_total' => round((float) $p['amount'] * (float) $p['cantidad'], 2),
                 ],
-                $request->validated('paquetes'),
+                $paquetesInput,
             );
 
-            $encomienda->paquetes()->delete();
-            foreach ($paquetesData as $paquete) {
-                $encomienda->paquetes()->create($paquete);
+            if ($packagesChanged) {
+                $locked->paquetes()->delete();
+                foreach ($paquetesData as $paquete) {
+                    $locked->paquetes()->create($paquete);
+                }
+
+                $locked->update([
+                    'monto' => round(array_sum(array_column($paquetesData, 'sub_total')), 2),
+                    'cantidad' => array_sum(array_column($paquetesData, 'cantidad')),
+                ]);
+
+                $this->invoiceService->syncTicket($locked);
             }
 
-            $encomienda->update([
-                'isHome' => $isHome,
-                'monto' => round(array_sum(array_column($paquetesData, 'sub_total')), 2),
-                'cantidad' => array_sum(array_column($paquetesData, 'cantidad')),
-            ]);
+            $locked->update(['isHome' => $isHome]);
         });
 
         Inertia::flash('toast', [
@@ -133,6 +163,30 @@ class EncomiendaEnvioController extends Controller
         ]);
 
         return back();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $paquetesInput
+     */
+    private function packagesChanged(Encomienda $encomienda, array $paquetesInput): bool
+    {
+        $stored = $encomienda->paquetes->map(fn ($paquete): array => [
+            'cantidad' => round((float) $paquete->cantidad, 2),
+            'und_medida' => (string) $paquete->und_medida,
+            'description' => (string) $paquete->description,
+            'peso' => round((float) $paquete->peso, 2),
+            'amount' => round((float) $paquete->amount, 2),
+        ])->values()->all();
+
+        $submitted = collect($paquetesInput)->map(fn (array $paquete): array => [
+            'cantidad' => round((float) $paquete['cantidad'], 2),
+            'und_medida' => (string) $paquete['und_medida'],
+            'description' => (string) $paquete['description'],
+            'peso' => round((float) $paquete['peso'], 2),
+            'amount' => round((float) $paquete['amount'], 2),
+        ])->values()->all();
+
+        return $stored !== $submitted;
     }
 
     /**

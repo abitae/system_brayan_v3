@@ -11,7 +11,6 @@ use App\Models\Caja\Caja;
 use App\Services\CajaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,18 +43,13 @@ class CajaController extends Controller
     {
         $user = $request->user();
 
-        if ($this->cajaService->activeFor($user)) {
+        $caja = $this->cajaService->open($user, (float) $request->validated('monto_apertura'));
+
+        if (! $caja) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Ya tiene una caja abierta.']);
 
             return to_route('caja.index');
         }
-
-        Caja::query()->create([
-            'user_id' => $user->id,
-            'monto_apertura' => $request->validated('monto_apertura'),
-            'monto_cierre' => $request->validated('monto_apertura'),
-            'isActive' => true,
-        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Caja abierta correctamente.']);
 
@@ -64,21 +58,7 @@ class CajaController extends Controller
 
     public function close(CloseCajaRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $caja = $this->cajaService->activeFor($user);
-
-        abort_unless($caja !== null, 404);
-
-        $expected = $this->cajaService->expectedClosingAmount($caja);
-        $declared = round((float) $request->validated('monto_cierre'), 2);
-
-        if (abs($expected - $declared) > 0.004) {
-            throw ValidationException::withMessages([
-                'monto_cierre' => "El monto de cierre no coincide con el saldo en efectivo calculado (S/ {$expected}).",
-            ]);
-        }
-
-        $caja->update(['monto_cierre' => $declared, 'isActive' => false]);
+        $this->cajaService->close($request->user(), (float) $request->validated('monto_cierre'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Caja cerrada correctamente.']);
 

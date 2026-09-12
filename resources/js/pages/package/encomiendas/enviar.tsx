@@ -402,6 +402,11 @@ function EditEncomiendaDialog({
     const [draftDescripcion, setDraftDescripcion] = useState('');
     const [draftPeso, setDraftPeso] = useState('');
     const [draftAmount, setDraftAmount] = useState('');
+    const guideDataLocked = encomienda.doc_guia !== null;
+    const packagesLocked =
+        guideDataLocked ||
+        encomienda.estado_pago === 'PAGADO' ||
+        encomienda.doc_factura !== null;
 
     const total = useMemo(
         () => paquetes.reduce((sum, p) => sum + p.cantidad * p.amount, 0),
@@ -473,11 +478,34 @@ function EditEncomiendaDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {guideDataLocked && (
+                        <Alert>
+                            <AlertTitle>
+                                Datos respaldados por una guía
+                            </AlertTitle>
+                            <AlertDescription>
+                                La dirección, modalidad de entrega y paquetes no
+                                pueden modificarse porque la guía de remisión ya
+                                fue emitida. El teléfono todavía puede
+                                corregirse.
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    {!guideDataLocked && packagesLocked && (
+                        <Alert>
+                            <AlertTitle>Importes bloqueados</AlertTitle>
+                            <AlertDescription>
+                                Los paquetes no pueden modificarse porque la
+                                encomienda ya fue pagada o facturada.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                             <Label>Dirección destinatario</Label>
                             <Input
                                 value={destinatarioAddress}
+                                disabled={guideDataLocked}
                                 onChange={(e) =>
                                     setDestinatarioAddress(e.target.value)
                                 }
@@ -501,6 +529,7 @@ function EditEncomiendaDialog({
                         </p>
                         <Checkbox
                             checked={isHome}
+                            disabled={guideDataLocked}
                             onCheckedChange={(v) => setIsHome(v === true)}
                         />
                     </div>
@@ -513,6 +542,7 @@ function EditEncomiendaDialog({
                                 step="0.01"
                                 placeholder="Cant."
                                 value={draftCantidad}
+                                disabled={packagesLocked}
                                 onChange={(e) =>
                                     setDraftCantidad(e.target.value)
                                 }
@@ -520,6 +550,7 @@ function EditEncomiendaDialog({
                             <Select
                                 value={draftUnd}
                                 onValueChange={setDraftUnd}
+                                disabled={packagesLocked}
                             >
                                 <SelectTrigger>
                                     <SelectValue />
@@ -538,6 +569,7 @@ function EditEncomiendaDialog({
                             <Input
                                 placeholder="Descripción"
                                 value={draftDescripcion}
+                                disabled={packagesLocked}
                                 onChange={(e) =>
                                     setDraftDescripcion(e.target.value)
                                 }
@@ -548,6 +580,7 @@ function EditEncomiendaDialog({
                                 step="0.01"
                                 placeholder="Peso"
                                 value={draftPeso}
+                                disabled={packagesLocked}
                                 onChange={(e) => setDraftPeso(e.target.value)}
                             />
                             <Input
@@ -556,6 +589,7 @@ function EditEncomiendaDialog({
                                 step="0.01"
                                 placeholder="P. Unit."
                                 value={draftAmount}
+                                disabled={packagesLocked}
                                 onChange={(e) => setDraftAmount(e.target.value)}
                             />
                         </div>
@@ -564,6 +598,7 @@ function EditEncomiendaDialog({
                                 type="button"
                                 size="sm"
                                 onClick={addPaquete}
+                                disabled={packagesLocked}
                             >
                                 Agregar paquete
                             </Button>
@@ -596,6 +631,7 @@ function EditEncomiendaDialog({
                                             type="button"
                                             size="sm"
                                             variant="ghost"
+                                            disabled={packagesLocked}
                                             onClick={() => removePaquete(p.key)}
                                         >
                                             Quitar

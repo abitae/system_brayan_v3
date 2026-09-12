@@ -232,14 +232,14 @@ function CustomerSearchCard({
                 </div>
             </div>
             <div className="space-y-4 p-4">
-                <div className="grid grid-cols-4 gap-4">
-                    <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div className="grid gap-2 md:col-span-1">
                         <Label>Tipo</Label>
                         <Select
                             value={typeCode}
                             onValueChange={onTypeCodeChange}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -254,13 +254,13 @@ function CustomerSearchCard({
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-2 md:col-span-3">
                         <Label>
                             Número de documento
                             <span className="text-red-600"> *</span>
                         </Label>
                         {searchable ? (
-                            <div className="flex">
+                            <div className="flex w-full">
                                 <Input
                                     ref={codeInputRef}
                                     value={code}
@@ -274,7 +274,7 @@ function CustomerSearchCard({
                                         }
                                     }}
                                     placeholder="Ingrese documento"
-                                    className="rounded-r-none"
+                                    className="min-w-0 flex-1 rounded-r-none"
                                 />
                                 {loading ? (
                                     <IconActionButton
@@ -305,7 +305,9 @@ function CustomerSearchCard({
                             />
                         )}
                     </div>
-                    <div className="col-span-2 grid gap-2">
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                    <div className="grid gap-2 md:col-span-5">
                         <Label>
                             Nombre / Razón social
                             <span className="text-red-600"> *</span>
@@ -316,9 +318,7 @@ function CustomerSearchCard({
                             disabled={!!customer}
                         />
                     </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
+                    <div className="grid gap-2 md:col-span-5">
                         <Label>
                             Dirección
                             {addressRequired && (
@@ -330,7 +330,7 @@ function CustomerSearchCard({
                             onChange={(e) => onAddressChange(e.target.value)}
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-2 md:col-span-2">
                         <Label>Teléfono</Label>
                         <Input
                             value={phone}
@@ -669,8 +669,8 @@ export default function EncomiendaRegister({
             '',
     );
     const [draftDescripcion, setDraftDescripcion] = useState('');
-    const [draftPeso, setDraftPeso] = useState('');
-    const [draftAmount, setDraftAmount] = useState('');
+    const [draftPeso, setDraftPeso] = useState('1');
+    const [draftAmount, setDraftAmount] = useState('1');
 
     function addPaquete() {
         const cantidad = Number(draftCantidad);
@@ -701,8 +701,8 @@ export default function EncomiendaRegister({
         ]);
         setDraftCantidad('1');
         setDraftDescripcion('');
-        setDraftPeso('');
-        setDraftAmount('');
+        setDraftPeso('1');
+        setDraftAmount('1');
     }
 
     function removePaquete(key: string) {
@@ -862,11 +862,6 @@ export default function EncomiendaRegister({
             );
             return;
         }
-        if (data.isHome) {
-            setData((prev) => ({ ...prev, pin1: '123', pin2: '123' }));
-        } else {
-            setData((prev) => ({ ...prev, pin1: '', pin2: '' }));
-        }
         setConfirmOpen(true);
     }
 
@@ -890,8 +885,8 @@ export default function EncomiendaRegister({
                 '',
         );
         setDraftDescripcion('');
-        setDraftPeso('');
-        setDraftAmount('');
+        setDraftPeso('1');
+        setDraftAmount('1');
         setDraftDocumento('');
         setDraftRuc('');
         setDocsTrasladoOpen(false);
@@ -899,15 +894,13 @@ export default function EncomiendaRegister({
     }
 
     function submit() {
-        if (!data.isHome) {
-            if (data.pin1.length !== 3 || data.pin2.length !== 3) {
-                toast.error('El PIN debe tener 3 dígitos.');
-                return;
-            }
-            if (data.pin1 !== data.pin2) {
-                toast.error('El PIN de confirmación no coincide.');
-                return;
-            }
+        if (data.pin1.length !== 3 || data.pin2.length !== 3) {
+            toast.error('El PIN debe tener 3 dígitos.');
+            return;
+        }
+        if (data.pin1 !== data.pin2) {
+            toast.error('El PIN de confirmación no coincide.');
+            return;
         }
         post(EncomiendaController.store.url(), {
             preserveScroll: true,
@@ -1260,7 +1253,7 @@ export default function EncomiendaRegister({
                                         setData('estado_pago', v)
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1283,7 +1276,7 @@ export default function EncomiendaRegister({
                                                 setData('tipo_comprobante', v)
                                             }
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger className="w-full">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1307,7 +1300,7 @@ export default function EncomiendaRegister({
                                                 setData('metodo_pago', v)
                                             }
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger className="w-full">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1455,38 +1448,31 @@ export default function EncomiendaRegister({
                             </div>
                         </div>
 
-                        <div className="space-y-3 rounded-xl border p-4">
-                            <div className="flex items-center gap-3">
-                                <Home className="text-muted-foreground h-5 w-5" />
-                                <div>
-                                    <h3 className="font-semibold">
+                        <div className="space-y-2 rounded-xl border p-3">
+                            <div className="flex items-center gap-2">
+                                <Home className="text-muted-foreground h-4 w-4" />
+                                <div className="flex min-w-0 items-baseline gap-2">
+                                    <h3 className="shrink-0 text-sm font-semibold">
                                         Recojo y entrega a domicilio
                                     </h3>
-                                    <p className="text-muted-foreground text-xs">
+                                    <p className="text-muted-foreground hidden truncate text-xs md:block">
                                         Independientes de las direcciones de
                                         remitente y destinatario.
                                     </p>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div
                                     className={cn(
-                                        'rounded-lg border px-4 py-3 transition-colors',
+                                        'rounded-lg border px-3 py-2 transition-colors',
                                         data.isPickupHome &&
                                             'border-primary bg-primary/5',
                                     )}
                                 >
                                     <div className="flex items-center justify-between">
-                                        <div>
-                                            <p className="text-sm font-medium">
-                                                Recojo a domicilio
-                                            </p>
-                                            <p className="text-muted-foreground text-xs">
-                                                El transportista recoge el
-                                                paquete en una dirección
-                                                particular.
-                                            </p>
-                                        </div>
+                                        <p className="text-sm font-medium">
+                                            Recojo a domicilio
+                                        </p>
                                         <Checkbox
                                             checked={data.isPickupHome}
                                             onCheckedChange={(v) =>
@@ -1499,22 +1485,15 @@ export default function EncomiendaRegister({
                                 </div>
                                 <div
                                     className={cn(
-                                        'rounded-lg border px-4 py-3 transition-colors',
+                                        'rounded-lg border px-3 py-2 transition-colors',
                                         data.isHome &&
                                             'border-primary bg-primary/5',
                                     )}
                                 >
                                     <div className="flex items-center justify-between">
-                                        <div>
-                                            <p className="text-sm font-medium">
-                                                Entrega a domicilio
-                                            </p>
-                                            <p className="text-muted-foreground text-xs">
-                                                Se entrega en una dirección
-                                                particular y usa un PIN fijo de
-                                                entrega.
-                                            </p>
-                                        </div>
+                                        <p className="text-sm font-medium">
+                                            Entrega a domicilio
+                                        </p>
                                         <Checkbox
                                             checked={data.isHome}
                                             onCheckedChange={(v) =>
@@ -1526,15 +1505,17 @@ export default function EncomiendaRegister({
                             </div>
 
                             {willGenerateGuia && (
-                                <div className="grid grid-cols-1 gap-3 border-t pt-3 md:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <p className="text-sm font-semibold">
+                                <div className="grid grid-cols-1 gap-3 border-t pt-2 md:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                        <p className="text-xs font-semibold">
                                             {data.isPickupHome
                                                 ? 'Dirección de recojo'
                                                 : 'Punto de partida (agencia)'}
                                         </p>
-                                        <div className="grid gap-2">
-                                            <Label>Dirección</Label>
+                                        <div className="grid gap-1">
+                                            <Label className="text-xs">
+                                                Dirección
+                                            </Label>
                                             <Input
                                                 value={data.partida_direccion}
                                                 onChange={(e) =>
@@ -1550,8 +1531,10 @@ export default function EncomiendaRegister({
                                                 }
                                             />
                                         </div>
-                                        <div className="grid gap-2">
-                                            <Label>Ubigeo</Label>
+                                        <div className="grid gap-1">
+                                            <Label className="text-xs">
+                                                Ubigeo
+                                            </Label>
                                             <UbigeoCombobox
                                                 value={data.partida_ubigeo}
                                                 onChange={(code) =>
@@ -1564,14 +1547,16 @@ export default function EncomiendaRegister({
                                             />
                                         </div>
                                     </div>
-                                    <div className="space-y-2">
-                                        <p className="text-sm font-semibold">
+                                    <div className="space-y-1.5">
+                                        <p className="text-xs font-semibold">
                                             {data.isHome
                                                 ? 'Dirección de entrega'
                                                 : 'Punto de llegada (agencia)'}
                                         </p>
-                                        <div className="grid gap-2">
-                                            <Label>Dirección</Label>
+                                        <div className="grid gap-1">
+                                            <Label className="text-xs">
+                                                Dirección
+                                            </Label>
                                             <Input
                                                 value={data.llegada_direccion}
                                                 onChange={(e) =>
@@ -1587,8 +1572,10 @@ export default function EncomiendaRegister({
                                                 }
                                             />
                                         </div>
-                                        <div className="grid gap-2">
-                                            <Label>Ubigeo</Label>
+                                        <div className="grid gap-1">
+                                            <Label className="text-xs">
+                                                Ubigeo
+                                            </Label>
                                             <UbigeoCombobox
                                                 value={data.llegada_ubigeo}
                                                 onChange={(code) =>
@@ -1828,45 +1815,36 @@ export default function EncomiendaRegister({
                             {data.estado_pago}
                         </p>
 
-                        {data.isHome ? (
-                            <Alert>
-                                <AlertDescription>
-                                    Envío a domicilio: se usará el PIN fijo de
-                                    entrega (123).
-                                </AlertDescription>
-                            </Alert>
-                        ) : (
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="grid justify-items-center gap-2">
-                                    <Label>PIN</Label>
-                                    <InputOTP
-                                        maxLength={3}
-                                        value={data.pin1}
-                                        onChange={(v) => setData('pin1', v)}
-                                    >
-                                        <InputOTPGroup>
-                                            <InputOTPSlot index={0} />
-                                            <InputOTPSlot index={1} />
-                                            <InputOTPSlot index={2} />
-                                        </InputOTPGroup>
-                                    </InputOTP>
-                                </div>
-                                <div className="grid justify-items-center gap-2">
-                                    <Label>Confirmar PIN</Label>
-                                    <InputOTP
-                                        maxLength={3}
-                                        value={data.pin2}
-                                        onChange={(v) => setData('pin2', v)}
-                                    >
-                                        <InputOTPGroup>
-                                            <InputOTPSlot index={0} />
-                                            <InputOTPSlot index={1} />
-                                            <InputOTPSlot index={2} />
-                                        </InputOTPGroup>
-                                    </InputOTP>
-                                </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="grid justify-items-center gap-2">
+                                <Label>PIN</Label>
+                                <InputOTP
+                                    maxLength={3}
+                                    value={data.pin1}
+                                    onChange={(v) => setData('pin1', v)}
+                                >
+                                    <InputOTPGroup>
+                                        <InputOTPSlot index={0} />
+                                        <InputOTPSlot index={1} />
+                                        <InputOTPSlot index={2} />
+                                    </InputOTPGroup>
+                                </InputOTP>
                             </div>
-                        )}
+                            <div className="grid justify-items-center gap-2">
+                                <Label>Confirmar PIN</Label>
+                                <InputOTP
+                                    maxLength={3}
+                                    value={data.pin2}
+                                    onChange={(v) => setData('pin2', v)}
+                                >
+                                    <InputOTPGroup>
+                                        <InputOTPSlot index={0} />
+                                        <InputOTPSlot index={1} />
+                                        <InputOTPSlot index={2} />
+                                    </InputOTPGroup>
+                                </InputOTP>
+                            </div>
+                        </div>
                         <InputError message={errors.pin1 ?? errors.pin2} />
                     </div>
 

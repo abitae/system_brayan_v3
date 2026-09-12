@@ -118,7 +118,7 @@ class EncomiendaController extends Controller
             ]);
         }
 
-        $pin = $isHome ? 123 : (int) $request->validated('pin1');
+        $pin = (int) $request->validated('pin1');
 
         $docsTraslado = $request->validated('docsTraslado') ?? [];
         $willGenerateGuia = $tipoComprobante !== 'TICKET' || $docsTraslado !== [] || $isHome || $isPickupHome;
