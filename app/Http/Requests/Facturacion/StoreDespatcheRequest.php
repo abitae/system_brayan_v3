@@ -32,6 +32,8 @@ class StoreDespatcheRequest extends FormRequest
             'llegada_direccion' => ['nullable', 'string', 'max:255'],
             'partida_ubigueo' => ['nullable', 'string', 'max:10'],
             'partida_direccion' => ['nullable', 'string', 'max:255'],
+            'document_flow' => ['nullable', 'boolean'],
+            'next_invoice' => ['nullable', 'string', Rule::in(['01', '03'])],
         ];
     }
 }

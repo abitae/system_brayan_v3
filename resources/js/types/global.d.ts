@@ -17,6 +17,12 @@ export type Impersonating = {
     original_name: string;
 };
 
+export type BranchContext = {
+    canSwitch: boolean;
+    active: { id: number; code: string; name: string } | null;
+    options: { id: number; code: string; name: string }[];
+};
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
@@ -25,6 +31,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             subscriptionNotice: SubscriptionNotice | null;
             impersonating: Impersonating | null;
+            branchContext: BranchContext;
             [key: string]: unknown;
         };
     }

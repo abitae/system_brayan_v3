@@ -30,6 +30,7 @@ use Greenter\Model\Despatch\Vehicle;
 use Greenter\Model\Response\BaseResult;
 use Greenter\Model\Response\BillResult;
 use Greenter\Model\Response\SummaryResult;
+use Greenter\Model\Sale\Cuota;
 use Greenter\Model\Sale\Detraction;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\FormaPagos\FormaPagoCredito;
@@ -619,6 +620,15 @@ class SunatIntegrationService
             ->setClient($this->buildClient($invoice->client))
             ->setDetails($this->buildSaleDetails($invoice->details))
             ->setLegends($this->buildLegends($invoice->legends));
+
+        if ($invoice->formaPago_tipo === 'Credito' && $invoice->fecha_vencimiento) {
+            $document->setCuotas([
+                (new Cuota)
+                    ->setMoneda($invoice->tipoMoneda)
+                    ->setMonto((float) $invoice->mtoImpVenta)
+                    ->setFechaPago($invoice->fecha_vencimiento),
+            ]);
+        }
 
         if ($invoice->tipoOperacion === '1001') {
             $document->setDetraccion(

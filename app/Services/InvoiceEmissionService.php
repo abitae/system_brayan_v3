@@ -120,9 +120,8 @@ class InvoiceEmissionService
 
     /**
      * Emite una Boleta (03) o Factura (01) a partir de un cliente y líneas de detalle.
-     * Factura exige cliente con RUC; Boleta no admite operación sujeta a detracción (1001);
-     * la detracción exige un monto total >= S/400. Lanza InvalidArgumentException si no se
-     * cumplen estas reglas.
+     * Factura exige cliente con RUC y aplica automáticamente detracción (1001) desde S/400;
+     * Boleta no admite detracción. Lanza InvalidArgumentException si no se cumplen estas reglas.
      *
      * @param  array<int, array{descripcion: string, unidad: string, cantidad: float, mtoPrecioUnitario: float, codProducto?: string|null}>  $lines
      */
@@ -133,6 +132,7 @@ class InvoiceEmissionService
         string $tipoOperacion,
         array $lines,
         string $formaPagoTipo,
+        ?string $fechaVencimiento = null,
         string $tipoMoneda = 'PEN',
         ?Encomienda $encomienda = null,
         ?string $observacion = null,
@@ -164,7 +164,15 @@ class InvoiceEmissionService
             throw new InvalidArgumentException('El monto total no alcanza el mínimo para detracción (S/ '.IgvCalculator::DETRACCION_MIN_AMOUNT.').');
         }
 
-        return DB::transaction(function () use ($client, $sucursal, $tipoDoc, $tipoOperacion, $lines, $formaPagoTipo, $tipoMoneda, $encomienda, $observacion, $docAdjunto, $docAdjuntoType, $montoTotal) {
+        if ($tipoDoc === '01' && $this->igv->requiresDetraccion($montoTotal)) {
+            $tipoOperacion = '1001';
+        }
+
+        if ($formaPagoTipo === 'Credito' && $fechaVencimiento === null) {
+            throw new InvalidArgumentException('El pago a crédito requiere una fecha de vencimiento.');
+        }
+
+        return DB::transaction(function () use ($client, $sucursal, $tipoDoc, $tipoOperacion, $lines, $formaPagoTipo, $fechaVencimiento, $tipoMoneda, $encomienda, $observacion, $docAdjunto, $docAdjuntoType, $montoTotal) {
             $company = Company::query()->firstOrFail();
             $split = $this->igv->splitFromTotal($montoTotal);
             $serie = $tipoDoc === '01' ? $sucursal->serieFactura : $sucursal->serieBoleta;
@@ -183,6 +191,7 @@ class InvoiceEmissionService
                 'fechaEmision' => now()->toDateTimeString(),
                 'formaPago_moneda' => $tipoMoneda,
                 'formaPago_tipo' => $formaPagoTipo,
+                'fecha_vencimiento' => $formaPagoTipo === 'Credito' ? $fechaVencimiento : null,
                 'tipoMoneda' => $tipoMoneda,
                 'mtoOperGravadas' => $split['base'],
                 'mtoIGV' => $split['igv'],
@@ -347,7 +356,9 @@ class InvoiceEmissionService
                 'modTraslado' => $modTraslado,
                 'docsTraslado' => $encomienda->docsTraslado,
                 'fecTraslado' => now()->toDateString(),
-                'pesoTotal' => (string) $encomienda->paquetes->sum('peso'),
+                'pesoTotal' => (string) round($encomienda->paquetes->sum(
+                    fn ($paquete): float => (float) $paquete->peso,
+                ), 3),
                 'undPesoTotal' => 'KGM',
                 'llegada_ubigueo' => $encomienda->llegada_ubigeo ?? $encomienda->sucursalDestinatario->ubigeo,
                 'llegada_direccion' => $encomienda->llegada_direccion ?? $encomienda->sucursalDestinatario->address,

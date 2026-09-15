@@ -5,6 +5,7 @@ namespace App\Http\Requests\Package;
 use App\Models\Configuration\Sucursal;
 use App\Models\Package\Customer;
 use App\Services\CajaService;
+use App\Services\SucursalContext;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,7 +36,9 @@ class StoreEncomiendaRequest extends FormRequest
                 'integer',
                 Rule::exists(Sucursal::class, 'id'),
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if ((int) $value === (int) $this->user()?->sucursal_id) {
+                    $sucursalOrigen = app(SucursalContext::class)->active($this);
+
+                    if ((int) $value === (int) $sucursalOrigen?->id) {
                         $fail('La sucursal destino debe ser diferente a la sucursal origen.');
                     }
                 },
@@ -48,12 +51,7 @@ class StoreEncomiendaRequest extends FormRequest
             'paquetes.*.peso' => ['required', 'numeric', 'min:0'],
             'paquetes.*.amount' => ['required', 'numeric', 'min:0.01'],
 
-            'customer_fact_id' => ['required', 'integer', Rule::exists(Customer::class, 'id')],
-            'customer_fact_address' => ['nullable', 'string', 'max:255'],
-            'customer_fact_phone' => ['nullable', 'string', 'max:20'],
-
             'estado_pago' => ['required', 'string', Rule::in(['PAGADO', 'CONTRA ENTREGA'])],
-            'tipo_comprobante' => ['required', 'string', Rule::in(['TICKET', 'BOLETA', 'FACTURA'])],
             'metodo_pago' => ['required', 'string', Rule::in(CajaService::METODOS_PAGO)],
 
             'glosa' => ['nullable', 'string', 'max:1000'],

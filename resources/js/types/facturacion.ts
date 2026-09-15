@@ -1,5 +1,6 @@
 import type { Transportista, Vehiculo } from '@/types/configuration';
 import type { Customer } from '@/types/package';
+import type { Paquete } from '@/types/package';
 
 export type ComprobanteDetail = {
     id: number;
@@ -26,6 +27,7 @@ export type Ticket = {
     fechaEmision: string;
     formaPago_moneda: string;
     formaPago_tipo: string;
+    fecha_vencimiento: string | null;
     tipoMoneda: string;
     client_id: number;
     mtoOperGravadas: string;
@@ -190,6 +192,7 @@ export type EncomiendaForDespatche = {
     destinatario: Customer;
     transportista: Transportista | null;
     vehiculo: Vehiculo | null;
+    paquetes: Paquete[];
     sucursal_remitente: {
         id: number;
         ubigeo: string | null;

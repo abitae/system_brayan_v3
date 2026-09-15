@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Configuration\ActiveSucursalController;
 use App\Http\Controllers\Configuration\CompanyController;
 use App\Http\Controllers\Configuration\ImpersonateController;
 use App\Http\Controllers\Configuration\RoleController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Configuration\VehiculoController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->prefix('configuration')->name('configuration.')->group(function () {
+    Route::patch('active-sucursal', [ActiveSucursalController::class, 'update'])->name('active-sucursal.update');
     Route::post('impersonate/stop', [ImpersonateController::class, 'stop'])->name('impersonate.stop');
 
     Route::middleware('can:config.company')->group(function () {

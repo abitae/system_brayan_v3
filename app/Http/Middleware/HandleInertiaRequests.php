@@ -4,11 +4,14 @@ namespace App\Http\Middleware;
 
 use App\Models\Configuration\SubscriptionNotice;
 use App\Models\User;
+use App\Services\SucursalContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(private readonly SucursalContext $sucursalContext) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -52,6 +55,24 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'subscriptionNotice' => $user ? $this->activeSubscriptionNotice() : null,
             'impersonating' => $this->impersonating($request),
+            'branchContext' => $this->branchContext($request),
+        ];
+    }
+
+    /**
+     * @return array{canSwitch: bool, active: array{id: int, code: string, name: string}|null, options: array<int, array{id: int, code: string, name: string}>}
+     */
+    private function branchContext(Request $request): array
+    {
+        $active = $this->sucursalContext->active($request);
+
+        return [
+            'canSwitch' => (bool) $request->user()?->hasRole('SuperAdmin'),
+            'active' => $active?->only(['id', 'code', 'name']),
+            'options' => $this->sucursalContext->options($request)
+                ->map(fn ($sucursal) => $sucursal->only(['id', 'code', 'name']))
+                ->values()
+                ->all(),
         ];
     }
 

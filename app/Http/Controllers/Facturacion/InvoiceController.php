@@ -11,11 +11,13 @@ use App\Models\Facturacion\SunatUnidadMedida;
 use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
 use App\Services\InvoiceEmissionService;
+use App\Services\SucursalContext;
 use App\Services\SunatIntegrationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -77,16 +79,17 @@ class InvoiceController extends Controller
             ->when($formaPago !== '', fn ($query) => $query->where('formaPago_tipo', $formaPago));
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request, SucursalContext $sucursalContext): Response
     {
         $encomienda = null;
-        $encomiendaId = $request->query('encomienda_id');
+        $encomiendaId = $request->integer('encomienda_id');
+        $tipoDoc = (string) $request->query('tipo_doc', '03');
 
-        if ($encomiendaId) {
-            $encomienda = Encomienda::query()
+        if ($encomiendaId > 0) {
+            $encomienda = $this->accessibleEncomiendas($request)
                 ->with(['facturacion', 'paquetes'])
                 ->whereNull('doc_factura')
-                ->find((int) $encomiendaId);
+                ->find($encomiendaId);
         }
 
         return Inertia::render('facturacion/comprobantes/create', [
@@ -98,6 +101,7 @@ class InvoiceController extends Controller
                 'id' => $encomienda->id,
                 'code' => $encomienda->code,
                 'sucursal_id' => $encomienda->sucursal_id,
+                'tipo_pago' => $encomienda->tipo_pago,
                 'client' => $encomienda->facturacion,
                 'lines' => $encomienda->paquetes->map(fn ($paquete) => [
                     'descripcion' => $paquete->description,
@@ -106,41 +110,96 @@ class InvoiceController extends Controller
                     'mtoPrecioUnitario' => (float) $paquete->amount,
                 ])->values(),
             ] : null,
+            'initialTipoDoc' => in_array($tipoDoc, ['01', '03'], true) ? $tipoDoc : '03',
+            'documentFlow' => $request->boolean('document_flow'),
+            'activeSucursalId' => $sucursalContext->active($request)?->id,
         ]);
     }
 
     public function store(StoreInvoiceRequest $request, InvoiceEmissionService $service): RedirectResponse
     {
-        $client = Customer::query()->findOrFail((int) $request->validated('client_id'));
-        $sucursal = Sucursal::query()->findOrFail((int) $request->validated('sucursal_id'));
         $encomiendaId = $request->validated('encomienda_id');
-        $encomienda = $encomiendaId ? Encomienda::query()->find((int) $encomiendaId) : null;
 
         try {
-            $invoice = $service->emitInvoice(
-                client: $client,
-                sucursal: $sucursal,
-                tipoDoc: $request->validated('tipoDoc'),
-                tipoOperacion: $request->validated('tipoOperacion'),
-                lines: $request->validated('lines'),
-                formaPagoTipo: $request->validated('formaPago_tipo'),
-                tipoMoneda: $request->validated('tipoMoneda'),
-                encomienda: $encomienda,
-                observacion: $request->validated('observacion'),
-                docAdjunto: $request->validated('docAdjunto'),
-                docAdjuntoType: $request->validated('docAdjunto_type'),
-            );
+            DB::transaction(function () use ($request, $service, $encomiendaId): void {
+                $client = Customer::query()->findOrFail((int) $request->validated('client_id'));
+                $clientPhone = $request->validated('client_phone');
+
+                if ($clientPhone !== null && $clientPhone !== '') {
+                    $client->update(['phone' => $clientPhone]);
+                }
+
+                $sucursal = Sucursal::query()->findOrFail((int) $request->validated('sucursal_id'));
+                $encomienda = null;
+                $lines = $request->validated('lines');
+                $formaPagoTipo = $request->validated('formaPago_tipo');
+
+                if ($encomiendaId) {
+                    $encomienda = $this->accessibleEncomiendas($request)
+                        ->with('paquetes')
+                        ->lockForUpdate()
+                        ->findOrFail((int) $encomiendaId);
+
+                    if ($encomienda->doc_factura !== null || $encomienda->invoice()->exists()) {
+                        throw ValidationException::withMessages([
+                            'encomienda_id' => 'Esta encomienda ya tiene una boleta o factura emitida.',
+                        ]);
+                    }
+
+                    if ($sucursal->id !== $encomienda->sucursal_id) {
+                        throw ValidationException::withMessages([
+                            'sucursal_id' => 'El comprobante debe emitirse desde la sucursal de origen de la encomienda.',
+                        ]);
+                    }
+
+                    $lines = $encomienda->paquetes->map(fn ($paquete) => [
+                        'descripcion' => $paquete->description,
+                        'unidad' => $paquete->und_medida,
+                        'cantidad' => (float) $paquete->cantidad,
+                        'mtoPrecioUnitario' => (float) $paquete->amount,
+                    ])->all();
+                }
+
+                $invoice = $service->emitInvoice(
+                    client: $client,
+                    sucursal: $sucursal,
+                    tipoDoc: $request->validated('tipoDoc'),
+                    tipoOperacion: $request->validated('tipoOperacion'),
+                    lines: $lines,
+                    formaPagoTipo: $formaPagoTipo,
+                    fechaVencimiento: $request->validated('fecha_vencimiento'),
+                    tipoMoneda: $request->validated('tipoMoneda'),
+                    encomienda: $encomienda,
+                    observacion: $request->validated('observacion'),
+                    docAdjunto: $request->validated('docAdjunto'),
+                    docAdjuntoType: $request->validated('docAdjunto_type'),
+                );
+
+                $encomienda?->update(['doc_factura' => $invoice->id]);
+            });
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['tipoOperacion' => $e->getMessage()]);
         }
 
-        if ($encomienda) {
-            $encomienda->update(['doc_factura' => $invoice->id]);
-        }
-
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Comprobante emitido correctamente.']);
 
-        return to_route('facturacion.invoices.index');
+        return $request->boolean('document_flow')
+            ? to_route('encomiendas.create')
+            : to_route('facturacion.invoices.index');
+    }
+
+    /**
+     * @return Builder<Encomienda>
+     */
+    private function accessibleEncomiendas(Request $request): Builder
+    {
+        $query = Encomienda::query();
+
+        if (! $request->user()->hasAnyRole(['SuperAdmin', 'Administrador'])) {
+            $query->where('sucursal_id', $request->user()->sucursal_id);
+        }
+
+        return $query;
     }
 
     public function show(Invoice $invoice): Response

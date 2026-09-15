@@ -153,7 +153,7 @@ it('requiere confirmar el pin del cliente también para entrega a domicilio', fu
             'cantidad' => 1, 'und_medida' => 'NIU', 'description' => 'Caja',
             'peso' => 2, 'amount' => 50,
         ]],
-        'customer_fact_id' => $context['remitente']->id,
+        'customer_fact_id' => $context['destinatario']->id,
         'estado_pago' => 'CONTRA ENTREGA', 'tipo_comprobante' => 'TICKET',
         'metodo_pago' => 'Efectivo', 'partida_direccion' => 'Av. Origen 100',
         'partida_ubigeo' => '150101', 'llegada_direccion' => 'Av. Destino 200',
@@ -166,7 +166,7 @@ it('requiere confirmar el pin del cliente también para entrega a domicilio', fu
     expect(Encomienda::query()->count())->toBe(1);
 });
 
-it('persiste el pin indicado para una entrega a domicilio', function () {
+it('registra solo un ticket y conserva las últimas direcciones domiciliarias', function (string $estadoPago) {
     createEnvioCompany();
     $context = createEditableEncomienda();
     $vehiculo = Vehiculo::query()->create([
@@ -193,14 +193,14 @@ it('persiste el pin indicado para una entrega a domicilio', function () {
     $payload = [
         'remitente_id' => $context['remitente']->id,
         'destinatario_id' => $context['destinatario']->id,
-        'isHome' => true, 'isPickupHome' => false, 'isReturn' => false,
+        'isHome' => true, 'isPickupHome' => true, 'isReturn' => false,
         'sucursal_dest_id' => $context['destino']->id,
         'paquetes' => [[
             'cantidad' => 1, 'und_medida' => 'NIU', 'description' => 'Caja domicilio',
             'peso' => 2, 'amount' => 50,
         ]],
-        'customer_fact_id' => $context['remitente']->id,
-        'estado_pago' => 'CONTRA ENTREGA', 'tipo_comprobante' => 'TICKET',
+        'customer_fact_id' => $context['destinatario']->id,
+        'estado_pago' => $estadoPago, 'tipo_comprobante' => 'FACTURA',
         'metodo_pago' => 'Efectivo', 'partida_direccion' => 'Av. Origen 100',
         'partida_ubigeo' => '150101', 'llegada_direccion' => 'Av. Destino 200',
         'llegada_ubigeo' => '040101', 'pin1' => '654', 'pin2' => '654',
@@ -209,5 +209,66 @@ it('persiste el pin indicado para una entrega a domicilio', function () {
     $response = $this->post(route('encomiendas.store'), $payload);
 
     $response->assertSessionHasNoErrors();
-    expect((int) Encomienda::query()->latest('id')->value('pin'))->toBe(654);
+    $encomienda = Encomienda::query()->latest('id')->firstOrFail();
+
+    expect((int) $encomienda->pin)->toBe(654)
+        ->and($encomienda->tipo_comprobante)->toBe('TICKET')
+        ->and($encomienda->customer_fact_id)->toBe($context['remitente']->id)
+        ->and($encomienda->doc_ticket)->not->toBeNull()
+        ->and($encomienda->doc_guia)->toBeNull()
+        ->and($encomienda->doc_factura)->toBeNull();
+    expect($context['remitente']->refresh())
+        ->address->toBe('Av. Origen 100')
+        ->ubigeo->toBe('150101');
+    expect($context['destinatario']->refresh())
+        ->address->toBe('Av. Destino 200')
+        ->ubigeo->toBe('040101');
+})->with([
+    'pagada' => 'PAGADO',
+    'contra entrega' => 'CONTRA ENTREGA',
+]);
+
+it('registra encomiendas con importes de un millón de soles', function () {
+    createEnvioCompany();
+    $context = createEditableEncomienda();
+    $vehiculo = Vehiculo::query()->create([
+        'placa' => 'XYZ789', 'marca' => 'Volvo', 'modelo' => 'FH',
+        'tipo' => 'Camión', 'isActive' => true,
+    ]);
+    $transportista = Transportista::query()->create([
+        'type_code' => '1', 'dni' => '44556677', 'licencia' => 'Q12345678',
+        'name' => 'Chofer Prueba', 'tipo' => 'Interno', 'isActive' => true,
+    ]);
+    SucursalConfiguration::query()->create([
+        'sucursal_id' => $context['origen']->id,
+        'sucursal_destino_id' => $context['destino']->id,
+        'vehiculo_id' => $vehiculo->id, 'transportista_id' => $transportista->id,
+        'date_config' => now()->toDateString(), 'isActive' => true,
+    ]);
+    $caja = Caja::query()->create([
+        'user_id' => $context['user']->id, 'monto_apertura' => 0,
+        'monto_cierre' => 0, 'isActive' => true,
+    ]);
+    $this->seed(PermissionSeeder::class);
+    $context['user']->assignRole('Admin sucursal');
+
+    $response = $this->actingAs($context['user'])->post(route('encomiendas.store'), [
+        'remitente_id' => $context['remitente']->id,
+        'destinatario_id' => $context['destinatario']->id,
+        'isHome' => false, 'isPickupHome' => false, 'isReturn' => false,
+        'sucursal_dest_id' => $context['destino']->id,
+        'paquetes' => [[
+            'cantidad' => 5000, 'und_medida' => 'NIU',
+            'description' => 'Carga de alto valor', 'peso' => 5000, 'amount' => 200,
+        ]],
+        'estado_pago' => 'PAGADO', 'metodo_pago' => 'Efectivo',
+        'pin1' => '123', 'pin2' => '123',
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $encomienda = Encomienda::query()->latest('id')->firstOrFail();
+
+    expect((float) $encomienda->monto)->toBe(1000000.0)
+        ->and((float) $encomienda->ticket->mtoImpVenta)->toBe(1000000.0)
+        ->and((float) $caja->entries()->latest('id')->firstOrFail()->monto_entry)->toBe(1000000.0);
 });

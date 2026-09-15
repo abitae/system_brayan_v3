@@ -9,11 +9,13 @@ use App\Models\Configuration\Sucursal;
 use App\Models\Facturacion\Despatche;
 use App\Models\Package\Encomienda;
 use App\Services\InvoiceEmissionService;
+use App\Services\SucursalContext;
 use App\Services\SunatIntegrationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -66,12 +68,28 @@ class DespatcheController extends Controller
             ->when($fecha !== '', fn ($query) => $query->whereDate('fechaEmision', $fecha));
     }
 
-    public function create(): Response
+    public function create(Request $request, SucursalContext $sucursalContext): Response
     {
+        $encomienda = null;
+        $encomiendaId = $request->integer('encomienda_id');
+
+        if ($encomiendaId > 0) {
+            $encomienda = $this->accessibleEncomiendas($request)
+                ->with(['remitente', 'destinatario', 'transportista', 'vehiculo', 'sucursalRemitente', 'sucursalDestinatario', 'paquetes'])
+                ->whereNull('doc_guia')
+                ->find($encomiendaId);
+        }
+
+        $nextInvoice = (string) $request->query('next_invoice', '');
+
         return Inertia::render('facturacion/guias/create', [
             'sucursales' => Sucursal::query()->where('isActive', true)->orderBy('name')->get([
                 'id', 'name', 'serieGuiaRemision',
             ]),
+            'prefillEncomienda' => $encomienda,
+            'nextInvoice' => in_array($nextInvoice, ['01', '03'], true) ? $nextInvoice : null,
+            'documentFlow' => $request->boolean('document_flow'),
+            'activeSucursalId' => $sucursalContext->active($request)?->id,
         ]);
     }
 
@@ -79,8 +97,8 @@ class DespatcheController extends Controller
     {
         $code = (string) $request->query('code', '');
 
-        $encomienda = Encomienda::query()
-            ->with(['remitente', 'destinatario', 'transportista', 'vehiculo', 'sucursalRemitente', 'sucursalDestinatario'])
+        $encomienda = $this->accessibleEncomiendas($request)
+            ->with(['remitente', 'destinatario', 'transportista', 'vehiculo', 'sucursalRemitente', 'sucursalDestinatario', 'paquetes'])
             ->where('code', $code)
             ->first();
 
@@ -93,33 +111,75 @@ class DespatcheController extends Controller
 
     public function store(StoreDespatcheRequest $request, InvoiceEmissionService $service): RedirectResponse
     {
-        $encomienda = Encomienda::query()->findOrFail((int) $request->validated('encomienda_id'));
-        $sucursal = Sucursal::query()->findOrFail((int) $request->validated('sucursal_id'));
+        $encomiendaId = (int) $request->validated('encomienda_id');
 
-        if ($encomienda->despatche()->exists()) {
-            throw ValidationException::withMessages(['encomienda_id' => 'Esta encomienda ya tiene una guía de remisión emitida.']);
-        }
+        DB::transaction(function () use ($request, $service, $encomiendaId): void {
+            $encomienda = $this->accessibleEncomiendas($request)
+                ->lockForUpdate()
+                ->findOrFail($encomiendaId);
+            $sucursal = Sucursal::query()->findOrFail((int) $request->validated('sucursal_id'));
 
-        $overrides = array_filter(
-            $request->safe()->only([
-                'chofer_tipoDoc', 'chofer_nroDoc', 'chofer_licencia', 'chofer_nombres', 'chofer_apellidos',
-                'vehiculo_placa', 'pesoTotal', 'undPesoTotal', 'llegada_ubigueo', 'llegada_direccion',
-                'partida_ubigueo', 'partida_direccion',
-            ]),
-            fn ($value) => $value !== null && $value !== '',
-        );
+            if ($encomienda->doc_guia !== null || $encomienda->despatche()->exists()) {
+                throw ValidationException::withMessages([
+                    'encomienda_id' => 'Esta encomienda ya tiene una guía de remisión emitida.',
+                ]);
+            }
 
-        $service->emitDespatche(
-            encomienda: $encomienda,
-            sucursal: $sucursal,
-            codTraslado: $request->validated('codTraslado'),
-            modTraslado: $request->validated('modTraslado'),
-            overrides: $overrides,
-        );
+            if ($sucursal->id !== $encomienda->sucursal_id) {
+                throw ValidationException::withMessages([
+                    'sucursal_id' => 'La guía debe emitirse desde la sucursal de origen de la encomienda.',
+                ]);
+            }
+
+            $overrides = array_filter(
+                $request->safe()->only([
+                    'chofer_tipoDoc', 'chofer_nroDoc', 'chofer_licencia', 'chofer_nombres', 'chofer_apellidos',
+                    'vehiculo_placa', 'undPesoTotal', 'llegada_ubigueo', 'llegada_direccion',
+                    'partida_ubigueo', 'partida_direccion',
+                ]),
+                fn ($value) => $value !== null && $value !== '',
+            );
+
+            $despatche = $service->emitDespatche(
+                encomienda: $encomienda,
+                sucursal: $sucursal,
+                codTraslado: $request->validated('codTraslado'),
+                modTraslado: $request->validated('modTraslado'),
+                overrides: $overrides,
+            );
+
+            $encomienda->update(['doc_guia' => $despatche->id]);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Guía de remisión emitida correctamente.']);
 
-        return to_route('facturacion.despatches.index');
+        $nextInvoice = $request->validated('next_invoice');
+
+        if ($nextInvoice) {
+            return to_route('facturacion.invoices.create', [
+                'encomienda_id' => $encomiendaId,
+                'tipo_doc' => $nextInvoice,
+                'document_flow' => 1,
+            ]);
+        }
+
+        return $request->boolean('document_flow')
+            ? to_route('encomiendas.create')
+            : to_route('facturacion.despatches.index');
+    }
+
+    /**
+     * @return Builder<Encomienda>
+     */
+    private function accessibleEncomiendas(Request $request): Builder
+    {
+        $query = Encomienda::query();
+
+        if (! $request->user()->hasAnyRole(['SuperAdmin', 'Administrador'])) {
+            $query->where('sucursal_id', $request->user()->sucursal_id);
+        }
+
+        return $query;
     }
 
     public function show(Despatche $despatche): Response

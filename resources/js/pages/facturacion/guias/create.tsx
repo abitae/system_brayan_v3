@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import DespatcheController from '@/actions/App/Http/Controllers/Facturacion/DespatcheController';
 import Heading from '@/components/heading';
@@ -19,6 +19,7 @@ import {
     index,
     searchEncomienda,
 } from '@/routes/facturacion/despatches';
+import { create as createEncomienda } from '@/routes/encomiendas';
 import type {
     EncomiendaForDespatche,
     FacturacionSucursal,
@@ -26,19 +27,39 @@ import type {
 
 type Props = {
     sucursales: FacturacionSucursal[];
+    prefillEncomienda: EncomiendaForDespatche | null;
+    nextInvoice: '01' | '03' | null;
+    documentFlow: boolean;
+    activeSucursalId: number | null;
 };
 
-export default function DespatcheCreate({ sucursales }: Props) {
-    const [code, setCode] = useState('');
+export default function DespatcheCreate({
+    sucursales,
+    prefillEncomienda,
+    nextInvoice,
+    documentFlow,
+    activeSucursalId,
+}: Props) {
+    const [code, setCode] = useState(prefillEncomienda?.code ?? '');
     const [searching, setSearching] = useState(false);
     const [encomienda, setEncomienda] = useState<EncomiendaForDespatche | null>(
-        null,
+        prefillEncomienda,
     );
     const [sucursalId, setSucursalId] = useState(
-        sucursales[0] ? String(sucursales[0].id) : '',
+        prefillEncomienda?.sucursal_remitente
+            ? String(prefillEncomienda.sucursal_remitente.id)
+            : String(activeSucursalId ?? sucursales[0]?.id ?? ''),
     );
     const [codTraslado, setCodTraslado] = useState('01');
     const [modTraslado, setModTraslado] = useState('02');
+    const pesoTotal = useMemo(
+        () =>
+            encomienda?.paquetes.reduce(
+                (total, paquete) => total + Number(paquete.peso || 0),
+                0,
+            ) ?? 0,
+        [encomienda],
+    );
 
     async function handleSearch() {
         if (!code) {
@@ -127,6 +148,16 @@ export default function DespatcheCreate({ sucursales }: Props) {
                                 type="hidden"
                                 name="encomienda_id"
                                 value={encomienda?.id ?? ''}
+                            />
+                            <input
+                                type="hidden"
+                                name="document_flow"
+                                value={documentFlow ? '1' : '0'}
+                            />
+                            <input
+                                type="hidden"
+                                name="next_invoice"
+                                value={nextInvoice ?? ''}
                             />
                             <InputError message={errors.encomienda_id} />
 
@@ -389,6 +420,8 @@ export default function DespatcheCreate({ sucursales }: Props) {
                                         <Input
                                             id="pesoTotal"
                                             name="pesoTotal"
+                                            value={pesoTotal}
+                                            readOnly
                                         />
                                         <InputError
                                             message={errors.pesoTotal}
@@ -412,7 +445,24 @@ export default function DespatcheCreate({ sucursales }: Props) {
 
                             <div className="flex justify-end gap-2">
                                 <Button type="button" variant="outline" asChild>
-                                    <a href={index().url}>Cancelar</a>
+                                    <a
+                                        href={
+                                            documentFlow && encomienda
+                                                ? createEncomienda({
+                                                      query: {
+                                                          registered:
+                                                              encomienda.id,
+                                                          guide: 1,
+                                                          invoice:
+                                                              nextInvoice ??
+                                                              'none',
+                                                      },
+                                                  }).url
+                                                : index().url
+                                        }
+                                    >
+                                        Cancelar
+                                    </a>
                                 </Button>
                                 <Button disabled={processing || !encomienda}>
                                     Emitir guía de remisión

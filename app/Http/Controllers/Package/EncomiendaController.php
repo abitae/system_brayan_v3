@@ -11,9 +11,11 @@ use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
 use App\Services\CajaService;
 use App\Services\InvoiceEmissionService;
+use App\Services\SucursalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,15 +25,16 @@ class EncomiendaController extends Controller
     public function __construct(
         private readonly CajaService $cajaService,
         private readonly InvoiceEmissionService $invoiceService,
+        private readonly SucursalContext $sucursalContext,
     ) {}
 
     public function create(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
         if (! $sucursal) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Su usuario no tiene una sucursal asignada. Contacte a un administrador.']);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'No existe una sucursal activa disponible para registrar encomiendas.']);
 
             return to_route('dashboard');
         }
@@ -59,6 +62,23 @@ class EncomiendaController extends Controller
                 'label' => "{$row->dpto} - {$row->prov} - {$row->distrito}",
             ]);
 
+        $registeredEncomienda = null;
+        $registeredId = $request->integer('registered');
+        $documentOptions = $request->validate([
+            'guide' => ['nullable', Rule::in(['0', '1'])],
+            'invoice' => ['nullable', Rule::in(['none', '01', '03'])],
+        ]);
+
+        if ($registeredId > 0) {
+            $registeredEncomienda = Encomienda::query()
+                ->with(['ticket:id', 'invoice:id', 'despatche:id', 'facturacion:id,name,code,type_code'])
+                ->when(
+                    ! $user->hasAnyRole(['SuperAdmin', 'Administrador']),
+                    fn ($query) => $query->where('sucursal_id', $user->sucursal_id),
+                )
+                ->find($registeredId);
+        }
+
         return Inertia::render('package/encomiendas/register', [
             'sucursalOrigen' => $sucursal,
             'rutas' => $rutas,
@@ -66,13 +86,27 @@ class EncomiendaController extends Controller
             'tiposDocumento' => SunatTipoDocumentoIdentidad::query()->orderBy('codigo')->get(['codigo', 'sigla']),
             'metodosPago' => CajaService::METODOS_PAGO,
             'ubigeos' => $ubigeos,
+            'registeredEncomienda' => $registeredEncomienda ? [
+                'id' => $registeredEncomienda->id,
+                'code' => $registeredEncomienda->code,
+                'isHome' => $registeredEncomienda->isHome,
+                'isPickupHome' => $registeredEncomienda->isPickupHome,
+                'ticketId' => $registeredEncomienda->doc_ticket,
+                'guideId' => $registeredEncomienda->doc_guia,
+                'invoiceId' => $registeredEncomienda->doc_factura,
+                'billingCustomer' => $registeredEncomienda->facturacion,
+                'guideSelected' => array_key_exists('guide', $documentOptions)
+                    ? $documentOptions['guide'] === '1'
+                    : ($registeredEncomienda->isHome || $registeredEncomienda->isPickupHome),
+                'invoiceSelected' => $documentOptions['invoice'] ?? 'none',
+            ] : null,
         ]);
     }
 
     public function store(StoreEncomiendaRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
         abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
 
@@ -104,26 +138,16 @@ class EncomiendaController extends Controller
 
         $isContraEntrega = $request->validated('estado_pago') === 'CONTRA ENTREGA';
 
-        $tipoComprobante = $isContraEntrega ? 'TICKET' : $request->validated('tipo_comprobante');
         $metodoPago = $isContraEntrega ? CajaService::EFECTIVO : $request->validated('metodo_pago');
-        $customerFactId = $isContraEntrega ? $destinatario->id : (int) $request->validated('customer_fact_id');
         $tipoPago = $isContraEntrega ? 'Credito' : 'Contado';
         $estadoCredito = $isContraEntrega ? 'Pendiente' : 'Cancelado';
-
-        $facturacion = Customer::query()->findOrFail($customerFactId);
-
-        if ($tipoComprobante === 'FACTURA' && $facturacion->type_code !== '6') {
-            throw ValidationException::withMessages([
-                'customer_fact_id' => 'Una Factura requiere un cliente de facturación con RUC.',
-            ]);
-        }
 
         $pin = (int) $request->validated('pin1');
 
         $docsTraslado = $request->validated('docsTraslado') ?? [];
-        $willGenerateGuia = $tipoComprobante !== 'TICKET' || $docsTraslado !== [] || $isHome || $isPickupHome;
+        $requiresTransportPoints = $docsTraslado !== [] || $isHome || $isPickupHome;
 
-        if ($willGenerateGuia) {
+        if ($requiresTransportPoints) {
             $request->validate([
                 'partida_direccion' => ['required', 'string'],
                 'partida_ubigeo' => ['required', 'string'],
@@ -154,26 +178,35 @@ class EncomiendaController extends Controller
         $cantidad = array_sum(array_column($paquetesData, 'cantidad'));
 
         $encomienda = DB::transaction(function () use (
-            $request, $user, $sucursal, $ruta, $remitente, $destinatario, $facturacion,
-            $isHome, $isPickupHome, $isContraEntrega, $tipoComprobante, $metodoPago, $tipoPago, $estadoCredito,
-            $pin, $docsTraslado, $willGenerateGuia, $paquetesData, $monto, $cantidad, $caja,
+            $request, $user, $sucursal, $ruta, $remitente, $destinatario,
+            $isHome, $isPickupHome, $isContraEntrega, $metodoPago, $tipoPago, $estadoCredito,
+            $pin, $docsTraslado, $paquetesData, $monto, $cantidad, $caja,
         ): Encomienda {
-            $remitente->update([
-                'address' => $request->validated('remitente_address') ?? $remitente->address,
+            $remitenteData = [
+                'address' => $isPickupHome
+                    ? $request->validated('partida_direccion')
+                    : ($request->validated('remitente_address') ?? $remitente->address),
                 'phone' => $request->validated('remitente_phone') ?? $remitente->phone,
-            ]);
+            ];
 
-            $destinatario->update([
-                'address' => $request->validated('destinatario_address') ?? $destinatario->address,
-                'phone' => $request->validated('destinatario_phone') ?? $destinatario->phone,
-            ]);
-
-            if ($facturacion->id !== $remitente->id && $facturacion->id !== $destinatario->id) {
-                $facturacion->update([
-                    'address' => $request->validated('customer_fact_address') ?? $facturacion->address,
-                    'phone' => $request->validated('customer_fact_phone') ?? $facturacion->phone,
-                ]);
+            if ($isPickupHome) {
+                $remitenteData['ubigeo'] = $request->validated('partida_ubigeo');
             }
+
+            $remitente->update($remitenteData);
+
+            $destinatarioData = [
+                'address' => $isHome
+                    ? $request->validated('llegada_direccion')
+                    : ($request->validated('destinatario_address') ?? $destinatario->address),
+                'phone' => $request->validated('destinatario_phone') ?? $destinatario->phone,
+            ];
+
+            if ($isHome) {
+                $destinatarioData['ubigeo'] = $request->validated('llegada_ubigeo');
+            }
+
+            $destinatario->update($destinatarioData);
 
             $correlativo = Encomienda::query()->count() + 1;
             $code = "{$sucursal->code}-{$user->id}{$correlativo}";
@@ -191,14 +224,14 @@ class EncomiendaController extends Controller
                 'partida_ubigeo' => $request->validated('partida_ubigeo'),
                 'llegada_direccion' => $request->validated('llegada_direccion'),
                 'llegada_ubigeo' => $request->validated('llegada_ubigeo'),
-                'customer_fact_id' => $facturacion->id,
+                'customer_fact_id' => $remitente->id,
                 'cantidad' => $cantidad,
                 'monto' => $monto,
                 'fecha_creacion' => now(),
                 'estado_pago' => $request->validated('estado_pago'),
                 'tipo_pago' => $tipoPago,
                 'metodo_pago' => $metodoPago,
-                'tipo_comprobante' => $tipoComprobante,
+                'tipo_comprobante' => 'TICKET',
                 'estado_credito' => $estadoCredito,
                 'docsTraslado' => $docsTraslado,
                 'glosa' => $request->validated('glosa'),
@@ -220,43 +253,14 @@ class EncomiendaController extends Controller
                 $this->cajaService->entry(
                     $caja,
                     $monto,
-                    "REGISTRO {$tipoComprobante}",
+                    'REGISTRO TICKET',
                     $metodoPago,
                     $encomienda->code,
                 );
             }
 
             $ticket = $this->invoiceService->emitTicket($encomienda);
-            $updates = ['doc_ticket' => $ticket->id];
-
-            if (in_array($tipoComprobante, ['BOLETA', 'FACTURA'], true)) {
-                $lines = array_map(fn (array $p): array => [
-                    'descripcion' => $p['description'],
-                    'unidad' => $p['und_medida'],
-                    'cantidad' => $p['cantidad'],
-                    'mtoPrecioUnitario' => $p['amount'],
-                ], $paquetesData);
-
-                $invoice = $this->invoiceService->emitInvoice(
-                    client: $facturacion,
-                    sucursal: $sucursal,
-                    tipoDoc: $tipoComprobante === 'FACTURA' ? '01' : '03',
-                    tipoOperacion: '0101',
-                    lines: $lines,
-                    formaPagoTipo: $tipoPago,
-                    encomienda: $encomienda,
-                    observacion: $encomienda->observation,
-                );
-
-                $updates['doc_factura'] = $invoice->id;
-            }
-
-            if ($willGenerateGuia) {
-                $despatche = $this->invoiceService->emitDespatche($encomienda, $sucursal, '01', '02');
-                $updates['doc_guia'] = $despatche->id;
-            }
-
-            $encomienda->update($updates);
+            $encomienda->update(['doc_ticket' => $ticket->id]);
 
             return $encomienda;
         });
@@ -266,7 +270,7 @@ class EncomiendaController extends Controller
             'message' => "Encomienda {$encomienda->code} registrada correctamente.",
         ]);
 
-        return to_route('encomiendas.create');
+        return to_route('encomiendas.create', ['registered' => $encomienda->id]);
     }
 
     public function historial(Request $request): Response

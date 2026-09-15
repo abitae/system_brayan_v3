@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $fechaEmision
  * @property string $formaPago_moneda
  * @property string $formaPago_tipo
+ * @property Carbon|null $fecha_vencimiento
  * @property string $tipoMoneda
  * @property float $mtoOperGravadas
  * @property float $mtoIGV
@@ -65,7 +66,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'encomienda_id', 'sucursal_id', 'company_id', 'client_id', 'tipoDoc', 'tipoOperacion',
-    'serie', 'correlativo', 'fechaEmision', 'formaPago_moneda', 'formaPago_tipo', 'tipoMoneda',
+    'serie', 'correlativo', 'fechaEmision', 'formaPago_moneda', 'formaPago_tipo', 'fecha_vencimiento', 'tipoMoneda',
     'mtoOperGravadas', 'mtoIGV', 'totalImpuestos', 'valorVenta', 'subTotal', 'mtoImpVenta',
     'monto_letras', 'codBienDetraccion', 'codMedioPago', 'ctaBanco', 'setPercent', 'setMount',
     'observacion', 'legends', 'note_reference', 'xml_path', 'xml_hash', 'cdr_description',
@@ -78,6 +79,7 @@ class Invoice extends Model
     {
         return [
             'legends' => 'array',
+            'fecha_vencimiento' => 'date',
         ];
     }
 
