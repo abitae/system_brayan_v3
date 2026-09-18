@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Package\RetornoEncomiendaRequest;
 use App\Models\Configuration\SucursalConfiguration;
 use App\Models\Package\Encomienda;
+use App\Services\SucursalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,12 +16,13 @@ use Inertia\Response;
 
 class EncomiendaRetornoController extends Controller
 {
+    public function __construct(private readonly SucursalContext $sucursalContext) {}
+
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $search = (string) $request->query('search', '');
 
@@ -58,10 +60,9 @@ class EncomiendaRetornoController extends Controller
 
     private function processReturn(RetornoEncomiendaRequest $request, Encomienda $encomienda, bool $isHome): RedirectResponse
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
         abort_unless($encomienda->sucursal_dest_id === $sucursal->id, 403);
         abort_unless(
             $encomienda->isHome && $encomienda->isReturn && $encomienda->estado_encomienda === 'RECIBIDO',

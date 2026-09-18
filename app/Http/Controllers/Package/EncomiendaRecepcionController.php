@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Package;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Package\ReceiveEncomiendasRequest;
 use App\Models\Package\Encomienda;
+use App\Services\SucursalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,12 +13,13 @@ use Inertia\Response;
 
 class EncomiendaRecepcionController extends Controller
 {
+    public function __construct(private readonly SucursalContext $sucursalContext) {}
+
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $search = (string) $request->query('search', '');
         $fecha = (string) $request->query('fecha', '');
@@ -46,10 +48,9 @@ class EncomiendaRecepcionController extends Controller
 
     public function store(ReceiveEncomiendasRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $ids = $request->validated('ids');
 

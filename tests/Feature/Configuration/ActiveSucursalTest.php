@@ -85,6 +85,22 @@ it('comparte el selector y usa la sucursal activa al registrar encomiendas', fun
             ->has('branchContext.options', 3));
 });
 
+it('permite al super administrador operar envíos sin una sucursal asignada', function () {
+    $seleccionada = createContextSucursal('AQP');
+    $destino = createContextSucursal('LIM');
+    $user = User::factory()->create(['sucursal_id' => null]);
+    $user->assignRole('SuperAdmin');
+
+    $this->actingAs($user)
+        ->withSession([SucursalContext::SESSION_KEY => $seleccionada->id])
+        ->get(route('encomiendas.enviar', ['sucursal_dest_id' => $destino->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('package/encomiendas/enviar')
+            ->where('sucursalDestId', $destino->id)
+            ->where('branchContext.active.id', $seleccionada->id));
+});
+
 it('rechaza una sucursal inactiva y conserva el contexto anterior', function () {
     $asignada = createContextSucursal('LIM');
     $inactiva = createContextSucursal('AQP', false);

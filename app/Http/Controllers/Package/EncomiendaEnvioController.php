@@ -11,6 +11,7 @@ use App\Models\Facturacion\SunatUnidadMedida;
 use App\Models\Package\Encomienda;
 use App\Models\Package\Manifiesto;
 use App\Services\InvoiceEmissionService;
+use App\Services\SucursalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +21,16 @@ use Inertia\Response;
 
 class EncomiendaEnvioController extends Controller
 {
-    public function __construct(private readonly InvoiceEmissionService $invoiceService) {}
+    public function __construct(
+        private readonly InvoiceEmissionService $invoiceService,
+        private readonly SucursalContext $sucursalContext,
+    ) {}
 
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $search = (string) $request->query('search', '');
         $fecha = (string) $request->query('fecha', '');
@@ -81,9 +84,9 @@ class EncomiendaEnvioController extends Controller
      */
     public function update(UpdateEncomiendaEnvioRequest $request, Encomienda $encomienda): RedirectResponse
     {
-        $user = $request->user();
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($encomienda->sucursal_id === $user->sucursal_id, 403);
+        abort_unless($sucursal !== null && $encomienda->sucursal_id === $sucursal->id, 403);
 
         $isHome = $request->boolean('isHome');
         $paquetesInput = $request->validated('paquetes');
@@ -195,10 +198,9 @@ class EncomiendaEnvioController extends Controller
      */
     public function store(SendEncomiendasRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $sucursalDestId = (int) $request->validated('sucursal_dest_id');
         $ids = $request->validated('ids');

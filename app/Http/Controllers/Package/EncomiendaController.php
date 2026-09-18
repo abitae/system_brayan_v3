@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Package;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Package\StoreEncomiendaRequest;
+use App\Models\Configuration\Sucursal;
 use App\Models\Configuration\SucursalConfiguration;
 use App\Models\Facturacion\SunatTipoDocumentoIdentidad;
 use App\Models\Facturacion\SunatUnidadMedida;
@@ -107,8 +108,26 @@ class EncomiendaController extends Controller
     {
         $user = $request->user();
         $sucursal = $this->sucursalContext->active($request);
+        $sucursalSolicitada = Sucursal::query()
+            ->whereKey((int) $request->validated('sucursal_id'))
+            ->where('isActive', true)
+            ->first();
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        if (! $sucursal && $user->hasRole('SuperAdmin')) {
+            $sucursal = $sucursalSolicitada;
+        }
+
+        if (! $sucursal) {
+            throw ValidationException::withMessages([
+                'sucursal_id' => 'Seleccione una sucursal activa antes de registrar la encomienda.',
+            ]);
+        }
+
+        if (! $sucursalSolicitada || $sucursalSolicitada->id !== $sucursal->id) {
+            throw ValidationException::withMessages([
+                'sucursal_id' => 'La sucursal activa cambió. Recargue el formulario antes de registrar la encomienda.',
+            ]);
+        }
 
         $caja = $this->cajaService->activeFor($user);
 

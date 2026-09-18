@@ -398,6 +398,7 @@ export default function EncomiendaRegister({
     >(registeredEncomienda?.invoiceSelected ?? 'none');
 
     const { data, setData, post, processing, errors, reset } = useForm({
+        sucursal_id: String(sucursalOrigen.id),
         remitente_id: null as number | null,
         remitente_address: '',
         remitente_phone: '',

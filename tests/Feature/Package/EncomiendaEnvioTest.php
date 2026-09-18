@@ -10,6 +10,7 @@ use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
 use App\Models\User;
 use App\Services\InvoiceEmissionService;
+use App\Services\SucursalContext;
 use Database\Seeders\PermissionSeeder;
 
 function createEnvioSucursal(string $code): Sucursal
@@ -145,6 +146,7 @@ it('requiere confirmar el pin del cliente también para entrega a domicilio', fu
     $context['user']->assignRole('Admin sucursal');
     $this->actingAs($context['user']);
     $payload = [
+        'sucursal_id' => $context['origen']->id,
         'remitente_id' => $context['remitente']->id,
         'destinatario_id' => $context['destinatario']->id,
         'isHome' => true, 'isPickupHome' => false, 'isReturn' => false,
@@ -191,6 +193,7 @@ it('registra solo un ticket y conserva las últimas direcciones domiciliarias', 
     $context['user']->assignRole('Admin sucursal');
     $this->actingAs($context['user']);
     $payload = [
+        'sucursal_id' => $context['origen']->id,
         'remitente_id' => $context['remitente']->id,
         'destinatario_id' => $context['destinatario']->id,
         'isHome' => true, 'isPickupHome' => true, 'isReturn' => false,
@@ -228,7 +231,7 @@ it('registra solo un ticket y conserva las últimas direcciones domiciliarias', 
     'contra entrega' => 'CONTRA ENTREGA',
 ]);
 
-it('registra encomiendas con importes de un millón de soles', function () {
+it('registra importes de un millón como super administrador sin sucursal asignada', function () {
     createEnvioCompany();
     $context = createEditableEncomienda();
     $vehiculo = Vehiculo::query()->create([
@@ -250,20 +253,24 @@ it('registra encomiendas con importes de un millón de soles', function () {
         'monto_cierre' => 0, 'isActive' => true,
     ]);
     $this->seed(PermissionSeeder::class);
-    $context['user']->assignRole('Admin sucursal');
+    $context['user']->update(['sucursal_id' => null]);
+    $context['user']->assignRole('SuperAdmin');
 
-    $response = $this->actingAs($context['user'])->post(route('encomiendas.store'), [
-        'remitente_id' => $context['remitente']->id,
-        'destinatario_id' => $context['destinatario']->id,
-        'isHome' => false, 'isPickupHome' => false, 'isReturn' => false,
-        'sucursal_dest_id' => $context['destino']->id,
-        'paquetes' => [[
-            'cantidad' => 5000, 'und_medida' => 'NIU',
-            'description' => 'Carga de alto valor', 'peso' => 5000, 'amount' => 200,
-        ]],
-        'estado_pago' => 'PAGADO', 'metodo_pago' => 'Efectivo',
-        'pin1' => '123', 'pin2' => '123',
-    ]);
+    $response = $this->actingAs($context['user'])
+        ->withSession([SucursalContext::SESSION_KEY => $context['origen']->id])
+        ->post(route('encomiendas.store'), [
+            'sucursal_id' => $context['origen']->id,
+            'remitente_id' => $context['remitente']->id,
+            'destinatario_id' => $context['destinatario']->id,
+            'isHome' => false, 'isPickupHome' => false, 'isReturn' => false,
+            'sucursal_dest_id' => $context['destino']->id,
+            'paquetes' => [[
+                'cantidad' => 5000, 'und_medida' => 'NIU',
+                'description' => 'Carga de alto valor', 'peso' => 5000, 'amount' => 200,
+            ]],
+            'estado_pago' => 'PAGADO', 'metodo_pago' => 'Efectivo',
+            'pin1' => '123', 'pin2' => '123',
+        ]);
 
     $response->assertSessionHasNoErrors();
     $encomienda = Encomienda::query()->latest('id')->firstOrFail();

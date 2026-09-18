@@ -8,6 +8,7 @@ use App\Models\Package\Customer;
 use App\Models\Package\Encomienda;
 use App\Services\CajaService;
 use App\Services\EncomiendaCobroService;
+use App\Services\SucursalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class EncomiendaEntregaController extends Controller
     public function __construct(
         private readonly CajaService $cajaService,
         private readonly EncomiendaCobroService $cobroService,
+        private readonly SucursalContext $sucursalContext,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -50,9 +52,9 @@ class EncomiendaEntregaController extends Controller
     private function renderList(Request $request, bool $isHome, string $view): Response|RedirectResponse
     {
         $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
 
         $caja = $this->cajaService->activeFor($user);
 
@@ -93,9 +95,9 @@ class EncomiendaEntregaController extends Controller
     private function processDelivery(DeliverEncomiendaRequest $request, Encomienda $encomienda, bool $isHome, string $routeName): RedirectResponse
     {
         $user = $request->user();
-        $sucursal = $user->sucursal;
+        $sucursal = $this->sucursalContext->active($request);
 
-        abort_unless($sucursal !== null, 403, 'El usuario no tiene una sucursal asignada.');
+        abort_unless($sucursal !== null, 403, 'No existe una sucursal activa disponible.');
         abort_unless($encomienda->sucursal_dest_id === $sucursal->id, 403);
         abort_unless($encomienda->isHome === $isHome, 404);
 
